@@ -1,0 +1,96 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  public: {
+    Tables: {
+      habits: {
+        Row: {
+          id: string
+          user_id: string
+          title: string
+          description: string | null
+          color: string | null
+          icon: string | null
+          frequency: "daily" | "weekly"
+          archived: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          title: string
+          description?: string | null
+          color?: string | null
+          icon?: string | null
+          frequency?: "daily" | "weekly"
+          archived?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          title?: string
+          description?: string | null
+          color?: string | null
+          icon?: string | null
+          frequency?: "daily" | "weekly"
+          archived?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habit_completions: {
+        Row: {
+          id: string
+          habit_id: string
+          completed_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          habit_id: string
+          completed_at?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          habit_id?: string
+          completed_at?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_completions_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: Record<string, never>
+    Functions: Record<string, never>
+    Enums: {
+      habit_frequency: "daily" | "weekly"
+    }
+    CompositeTypes: Record<string, never>
+  }
+}

@@ -23,10 +23,10 @@
 ## Supabase Setup
 - [ ] Create Supabase project
 - [ ] Configure authentication
-- [ ] Setup database schema
-- [ ] Create habits table
-- [ ] Create habit_completions table
-- [ ] Configure Row Level Security
+- [x] Setup database schema
+- [x] Create habits table
+- [x] Create habit_completions table
+- [x] Configure Row Level Security
 - [x] Setup API client
 
 ---
@@ -46,17 +46,17 @@
 # Phase 4 - Core Habit System
 
 ## Habit CRUD
-- [ ] Create habit modal
-- [ ] Edit habit functionality
-- [ ] Delete habit functionality
-- [ ] Archive habit functionality
+- [x] Create habit modal
+- [x] Edit habit functionality
+- [x] Delete habit functionality
+- [x] Archive habit functionality
 
 ---
 
 ## Habit Tracking
 - [ ] Daily completion toggle
 - [ ] Completion persistence
-- [ ] Optimistic UI updates
+- [x] Optimistic UI updates
 - [ ] Daily reset logic
 
 ---

@@ -4,12 +4,13 @@ export type Habit = {
   id: string
   userId: string
   title: string
-  description?: string
-  icon?: string
-  color?: string
+  description: string | null
+  icon: string | null
+  color: string | null
   frequency: HabitFrequency
   archived: boolean
   createdAt: string
+  updatedAt: string
 }
 
 export type HabitCompletion = {
