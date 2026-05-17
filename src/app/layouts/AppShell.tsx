@@ -1,6 +1,7 @@
 import {
   BarChart3,
   CheckCircle2,
+  Compass,
   ListChecks,
   LogOut,
   Settings,
@@ -14,21 +15,31 @@ import { cn } from "@/lib/utils"
 const navItems = [
   {
     label: "Dashboard",
+    shortLabel: "Home",
     href: routes.dashboard,
     icon: CheckCircle2,
   },
   {
     label: "Edit habits",
+    shortLabel: "Edit",
     href: routes.newHabit,
     icon: ListChecks,
   },
   {
+    label: "Choose",
+    shortLabel: "Choose",
+    href: routes.chooseHabits,
+    icon: Compass,
+  },
+  {
     label: "Statistics",
+    shortLabel: "Stats",
     href: routes.statistics,
     icon: BarChart3,
   },
   {
     label: "Settings",
+    shortLabel: "Settings",
     href: routes.settings,
     icon: Settings,
   },
@@ -100,7 +111,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-3 pb-3 pt-2 backdrop-blur md:hidden"
         aria-label="Main"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {navItems.map((item) => (
             <NavLink
               key={item.href}
@@ -113,7 +124,7 @@ export function AppShell() {
               }
             >
               <item.icon className="h-4 w-4" />
-              {item.label}
+              {item.shortLabel}
             </NavLink>
           ))}
         </div>

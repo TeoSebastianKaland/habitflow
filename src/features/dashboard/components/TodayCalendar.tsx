@@ -1,4 +1,3 @@
-import { CalendarDays } from "lucide-react"
 import { addDays, getTodayKey, parseDateKey } from "@/features/habits/date"
 import { cn } from "@/lib/utils"
 
@@ -32,36 +31,11 @@ type TodayCalendarProps = {
 
 export function TodayCalendar({ todayKey }: TodayCalendarProps) {
   const calendarDays = getDashboardWeek(todayKey)
-  const today = parseDateKey(todayKey)
-  const monthLabel = new Intl.DateTimeFormat(undefined, {
-    month: "long",
-    year: "numeric",
-  }).format(today)
 
   return (
-    <section
-      className="space-y-3"
-      aria-labelledby="dashboard-calendar-heading"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">
-            {monthLabel}
-          </p>
-          <h2 id="dashboard-calendar-heading" className="text-lg font-semibold">
-            Today&apos;s date
-          </h2>
-        </div>
-        <div
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary"
-          aria-hidden="true"
-        >
-          <CalendarDays className="h-5 w-5" />
-        </div>
-      </div>
-
+    <section className="mt-4" aria-label="Week overview">
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="grid min-w-[31rem] grid-cols-7 gap-2 sm:min-w-0">
+        <div className="grid min-w-[31rem] grid-cols-7 gap-2.5 rounded-lg border bg-muted/30 p-2 sm:min-w-0">
           {calendarDays.map((day) => {
             const isToday = day.dateKey === todayKey
 
@@ -71,13 +45,13 @@ export function TodayCalendar({ todayKey }: TodayCalendarProps) {
                 dateTime={day.dateKey}
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
-                  "flex h-20 flex-col items-center justify-center rounded-lg border bg-card text-center transition-colors",
+                  "flex h-20 flex-col items-center justify-center rounded-md border bg-card text-center shadow-sm transition-colors",
                   isToday
-                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                    : "border-border text-muted-foreground",
+                    ? "border-primary bg-primary text-primary-foreground shadow-md"
+                    : "border-border/80 text-muted-foreground hover:border-primary/30 hover:text-foreground",
                 )}
               >
-                <span className="text-xs font-semibold uppercase">
+                <span className="text-xs font-semibold uppercase tracking-normal">
                   {day.dayLabel}
                 </span>
                 <span className="mt-1 text-2xl font-semibold leading-none">

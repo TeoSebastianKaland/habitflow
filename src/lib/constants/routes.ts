@@ -4,6 +4,7 @@ export const routes = {
   register: "/register",
   resetPassword: "/reset-password",
   dashboard: "/dashboard",
+  chooseHabits: "/habits/choose",
   newHabit: "/habits/new",
   statistics: "/statistics",
   settings: "/settings",
