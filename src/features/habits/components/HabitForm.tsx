@@ -11,9 +11,13 @@ import {
   type HabitColorName,
   type HabitIconName,
 } from "@/features/habits/options"
+import {
+  getHabitScheduleLabel,
+  weekDays,
+} from "@/features/habits/schedule"
 import type { HabitInput } from "@/features/habits/api"
 import { cn } from "@/lib/utils"
-import type { Habit } from "@/types/habit"
+import type { Habit, HabitScheduleDay } from "@/types/habit"
 
 const habitSchema = z.object({
   title: z
@@ -28,7 +32,16 @@ const habitSchema = z.object({
     .optional(),
   icon: z.enum(["circle", "target", "heart", "book", "activity"]),
   color: z.enum(["teal", "blue", "rose", "amber", "violet"]),
-  frequency: z.enum(["daily", "weekly"]),
+  scheduleMode: z.enum(["everyday", "custom"]),
+  scheduleDays: z.array(z.number().min(0).max(6)),
+}).superRefine((values, context) => {
+  if (values.scheduleMode === "custom" && values.scheduleDays.length === 0) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Choose at least one day.",
+      path: ["scheduleDays"],
+    })
+  }
 })
 
 type HabitFormValues = z.infer<typeof habitSchema>
@@ -59,14 +72,22 @@ export function HabitForm({
       description: habit?.description ?? "",
       icon: (habit?.icon as HabitIconName | null) ?? "circle",
       color: (habit?.color as HabitColorName | null) ?? "teal",
-      frequency: habit?.frequency ?? "daily",
+      scheduleMode: habit?.scheduleDays?.length ? "custom" : "everyday",
+      scheduleDays: habit?.scheduleDays ?? [],
     },
   })
 
   const selectedColor = watch("color")
   const selectedIcon = watch("icon")
+  const selectedScheduleMode = watch("scheduleMode")
+  const selectedScheduleDays = watch("scheduleDays")
 
   async function handleValidSubmit(values: HabitFormValues) {
+    const scheduleDays =
+      values.scheduleMode === "custom"
+        ? ([...values.scheduleDays].sort((a, b) => a - b) as HabitScheduleDay[])
+        : null
+
     await onSubmit({
       title: values.title,
       description: values.description?.trim()
@@ -74,7 +95,19 @@ export function HabitForm({
         : null,
       icon: values.icon,
       color: values.color,
-      frequency: values.frequency,
+      frequency: "daily",
+      scheduleDays,
+    })
+  }
+
+  function toggleScheduleDay(day: HabitScheduleDay) {
+    const nextDays = selectedScheduleDays.includes(day)
+      ? selectedScheduleDays.filter((value) => value !== day)
+      : [...selectedScheduleDays, day]
+
+    setValue("scheduleDays", nextDays, {
+      shouldDirty: true,
+      shouldValidate: true,
     })
   }
 
@@ -114,19 +147,6 @@ export function HabitForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="habit-frequency">Frequency</Label>
-          <select
-            id="habit-frequency"
-            disabled={isSubmitting}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-            {...register("frequency")}
-          >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-          </select>
-        </div>
-
-        <div className="space-y-2">
           <Label>Icon</Label>
           <div className="grid grid-cols-5 gap-2">
             {habitIcons.map(({ Icon, label, value }) => (
@@ -150,6 +170,83 @@ export function HabitForm({
           </div>
         </div>
       </div>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Counts on</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            aria-pressed={selectedScheduleMode === "everyday"}
+            onClick={() => {
+              setValue("scheduleMode", "everyday", { shouldDirty: true })
+              setValue("scheduleDays", [], {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }}
+            className={cn(
+              "rounded-md border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              selectedScheduleMode === "everyday"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input hover:bg-accent hover:text-accent-foreground",
+            )}
+          >
+            Every day
+          </button>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            aria-pressed={selectedScheduleMode === "custom"}
+            onClick={() =>
+              setValue("scheduleMode", "custom", { shouldDirty: true })
+            }
+            className={cn(
+              "rounded-md border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              selectedScheduleMode === "custom"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input hover:bg-accent hover:text-accent-foreground",
+            )}
+          >
+            Specific days
+          </button>
+        </div>
+
+        {selectedScheduleMode === "custom" ? (
+          <div className="space-y-2">
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+              {weekDays.map((day) => (
+                <button
+                  key={day.value}
+                  type="button"
+                  disabled={isSubmitting}
+                  aria-label={day.label}
+                  aria-pressed={selectedScheduleDays.includes(day.value)}
+                  onClick={() => toggleScheduleDay(day.value)}
+                  className={cn(
+                    "h-10 rounded-md border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                    selectedScheduleDays.includes(day.value)
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                  )}
+                >
+                  {day.shortLabel}
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {getHabitScheduleLabel(
+                selectedScheduleDays as HabitScheduleDay[],
+              )}
+            </p>
+            {errors.scheduleDays ? (
+              <p className="text-sm text-destructive">
+                {errors.scheduleDays.message}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </fieldset>
 
       <div className="space-y-2">
         <Label>Color</Label>

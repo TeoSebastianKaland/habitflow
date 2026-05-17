@@ -1,8 +1,15 @@
 import { supabase } from "@/lib/api/supabase"
-import type { Habit, HabitFrequency } from "@/types/habit"
+import type {
+  Habit,
+  HabitCompletion,
+  HabitFrequency,
+  HabitScheduleDay,
+} from "@/types/habit"
 import type { Database } from "@/types/database"
 
 type HabitRow = Database["public"]["Tables"]["habits"]["Row"]
+type HabitCompletionRow =
+  Database["public"]["Tables"]["habit_completions"]["Row"]
 
 export type HabitInput = {
   title: string
@@ -10,6 +17,7 @@ export type HabitInput = {
   icon: string | null
   color: string | null
   frequency: HabitFrequency
+  scheduleDays: HabitScheduleDay[] | null
 }
 
 function requireSupabase() {
@@ -29,9 +37,19 @@ export function mapHabit(row: HabitRow): Habit {
     icon: row.icon,
     color: row.color,
     frequency: row.frequency,
+    scheduleDays: row.schedule_days as HabitScheduleDay[] | null,
     archived: row.archived,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  }
+}
+
+export function mapHabitCompletion(row: HabitCompletionRow): HabitCompletion {
+  return {
+    id: row.id,
+    habitId: row.habit_id,
+    completedOn: row.completed_on,
+    completedAt: row.completed_at,
   }
 }
 
@@ -59,6 +77,7 @@ export async function createHabit(userId: string, input: HabitInput) {
       icon: input.icon,
       color: input.color,
       frequency: input.frequency,
+      schedule_days: input.scheduleDays,
     })
     .select()
     .single()
@@ -78,6 +97,7 @@ export async function updateHabit(habitId: string, input: HabitInput) {
       icon: input.icon,
       color: input.color,
       frequency: input.frequency,
+      schedule_days: input.scheduleDays,
     })
     .eq("id", habitId)
     .select()
@@ -105,6 +125,61 @@ export async function setHabitArchived(habitId: string, archived: boolean) {
 export async function deleteHabit(habitId: string) {
   const client = requireSupabase()
   const { error } = await client.from("habits").delete().eq("id", habitId)
+
+  if (error) throw error
+}
+
+export async function listHabitCompletions(completedOn: string) {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from("habit_completions")
+    .select("*")
+    .eq("completed_on", completedOn)
+
+  if (error) throw error
+
+  return data.map(mapHabitCompletion)
+}
+
+export async function listHabitCompletionHistory() {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from("habit_completions")
+    .select("*")
+    .order("completed_on", { ascending: true })
+
+  if (error) throw error
+
+  return data.map(mapHabitCompletion)
+}
+
+export async function completeHabit(habitId: string, completedOn: string) {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from("habit_completions")
+    .insert({
+      habit_id: habitId,
+      completed_on: completedOn,
+      completed_at: new Date().toISOString(),
+    })
+    .select()
+    .single()
+
+  if (error) throw error
+
+  return mapHabitCompletion(data)
+}
+
+export async function undoHabitCompletion(
+  habitId: string,
+  completedOn: string,
+) {
+  const client = requireSupabase()
+  const { error } = await client
+    .from("habit_completions")
+    .delete()
+    .eq("habit_id", habitId)
+    .eq("completed_on", completedOn)
 
   if (error) throw error
 }

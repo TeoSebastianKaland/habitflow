@@ -8,6 +8,8 @@ export type AuthContextValue = {
   isConfigured: boolean
   signIn: (email: string, password: string) => Promise<Session | null>
   signUp: (email: string, password: string) => Promise<Session | null>
+  resetPassword: (email: string) => Promise<void>
+  updatePassword: (password: string) => Promise<void>
   signOut: () => Promise<void>
 }
 

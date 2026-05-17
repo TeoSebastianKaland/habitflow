@@ -84,6 +84,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         return data.session
       },
+      resetPassword: async (email) => {
+        if (!supabase) {
+          throw new Error("Supabase environment variables are missing.")
+        }
+
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+
+        if (error) throw error
+      },
+      updatePassword: async (password) => {
+        if (!supabase) {
+          throw new Error("Supabase environment variables are missing.")
+        }
+
+        const { error } = await supabase.auth.updateUser({ password })
+
+        if (error) throw error
+      },
       signOut: async () => {
         if (!supabase) return
 

@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from "react-router-dom"
+import { Link, useNavigate, useLocation } from "react-router-dom"
 import { AuthForm, type AuthFormValues } from "@/features/auth/components/AuthForm"
 import { AuthShell } from "@/features/auth/components/AuthShell"
 import { useAuth } from "@/features/auth"
@@ -30,6 +30,11 @@ export function LoginPage() {
         isConfigured={isConfigured}
         onSubmit={handleSubmit}
       />
+      <div className="mt-4 text-center text-sm">
+        <Link className="font-medium text-primary" to={routes.resetPassword}>
+          Forgot password?
+        </Link>
+      </div>
     </AuthShell>
   )
 }

@@ -1,4 +1,5 @@
 export type HabitFrequency = "daily" | "weekly"
+export type HabitScheduleDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 export type Habit = {
   id: string
@@ -8,6 +9,7 @@ export type Habit = {
   icon: string | null
   color: string | null
   frequency: HabitFrequency
+  scheduleDays: HabitScheduleDay[] | null
   archived: boolean
   createdAt: string
   updatedAt: string
@@ -16,5 +18,6 @@ export type Habit = {
 export type HabitCompletion = {
   id: string
   habitId: string
+  completedOn: string
   completedAt: string
 }

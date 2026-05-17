@@ -1,21 +1,21 @@
-import type { HabitInput } from "@/features/habits/api"
 import { HabitCard } from "@/features/habits/components/HabitCard"
+import type { HabitStreakMap } from "@/features/habits/streaks"
 import type { Habit } from "@/types/habit"
 
 type HabitListProps = {
   habits: Habit[]
+  completedHabitIds: Set<string>
+  streaks: HabitStreakMap
   isBusy: boolean
-  onArchive: (habit: Habit) => void
-  onDelete: (habit: Habit) => void
-  onUpdate: (habit: Habit, input: HabitInput) => Promise<void>
+  onCompletionToggle: (habit: Habit, isCompleted: boolean) => void
 }
 
 export function HabitList({
   habits,
+  completedHabitIds,
+  streaks,
   isBusy,
-  onArchive,
-  onDelete,
-  onUpdate,
+  onCompletionToggle,
 }: HabitListProps) {
   if (habits.length === 0) {
     return (
@@ -34,10 +34,10 @@ export function HabitList({
         <HabitCard
           key={habit.id}
           habit={habit}
+          isCompleted={completedHabitIds.has(habit.id)}
+          streak={streaks[habit.id] ?? { current: 0, longest: 0 }}
           isBusy={isBusy}
-          onArchive={onArchive}
-          onDelete={onDelete}
-          onUpdate={onUpdate}
+          onCompletionToggle={onCompletionToggle}
         />
       ))}
     </div>

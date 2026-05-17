@@ -7,6 +7,7 @@
 # Phase 1 - Project Setup
 
 ## Initial Setup
+
 - [x] Initialize React + Vite + TypeScript
 - [x] Configure Tailwind CSS
 - [x] Install shadcn/ui
@@ -21,6 +22,7 @@
 # Phase 2 - Backend Setup
 
 ## Supabase Setup
+
 - [ ] Create Supabase project
 - [ ] Configure authentication
 - [x] Setup database schema
@@ -34,6 +36,7 @@
 # Phase 3 - Authentication
 
 ## Auth Features
+
 - [x] Sign up page
 - [x] Login page
 - [x] Logout functionality
@@ -46,6 +49,7 @@
 # Phase 4 - Core Habit System
 
 ## Habit CRUD
+
 - [x] Create habit modal
 - [x] Edit habit functionality
 - [x] Delete habit functionality
@@ -54,20 +58,22 @@
 ---
 
 ## Habit Tracking
-- [ ] Daily completion toggle
-- [ ] Completion persistence
+
+- [x] Daily completion toggle
+- [x] Completion persistence
 - [x] Optimistic UI updates
-- [ ] Daily reset logic
+- [x] Daily reset logic
 
 ---
 
 # Phase 5 - Dashboard
 
 ## Dashboard Features
-- [ ] Today's habits section
-- [ ] Progress overview
-- [ ] Current streak display
-- [ ] Completion percentage
+
+- [x] Today's habits section
+- [x] Progress overview
+- [x] Current streak display
+- [x] Completion percentage
 - [ ] Empty states
 - [ ] Loading states
 
@@ -76,10 +82,11 @@
 # Phase 6 - Statistics
 
 ## Statistics Features
+
 - [ ] Weekly statistics
 - [ ] Monthly statistics
 - [ ] Habit consistency charts
-- [ ] Longest streak tracking
+- [x] Longest streak tracking
 - [ ] Completion trends
 
 ---
@@ -87,6 +94,7 @@
 # Phase 7 - UI & UX Improvements
 
 ## Design Improvements
+
 - [ ] Smooth animations
 - [ ] Mobile optimization
 - [ ] Improved loading states
@@ -99,6 +107,7 @@
 # Phase 8 - Settings
 
 ## Settings Features
+
 - [ ] User profile settings
 - [ ] Theme switching
 - [ ] Account management
@@ -109,6 +118,7 @@
 # Phase 9 - Performance & Quality
 
 ## Performance
+
 - [ ] Optimize rerenders
 - [ ] Lazy load pages
 - [ ] Improve Lighthouse score
@@ -117,6 +127,7 @@
 ---
 
 ## Quality
+
 - [ ] Add form validation
 - [ ] Improve error handling
 - [ ] Add empty states
@@ -128,6 +139,7 @@
 # Phase 10 - Future Features
 
 ## Planned Features
+
 - [ ] Push notifications
 - [ ] Habit reminders
 - [ ] AI habit suggestions

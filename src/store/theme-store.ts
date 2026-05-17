@@ -1,13 +1,21 @@
 import { create } from "zustand"
+import { persist } from "zustand/middleware"
 
-type Theme = "light" | "dark" | "system"
+export type Theme = "light" | "dark" | "system"
 
 type ThemeState = {
   theme: Theme
   setTheme: (theme: Theme) => void
 }
 
-export const useThemeStore = create<ThemeState>((set) => ({
-  theme: "system",
-  setTheme: (theme) => set({ theme }),
-}))
+export const useThemeStore = create<ThemeState>()(
+  persist(
+    (set) => ({
+      theme: "system",
+      setTheme: (theme) => set({ theme }),
+    }),
+    {
+      name: "habitflow-theme",
+    },
+  ),
+)

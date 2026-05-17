@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { type ReactNode, useState } from "react"
+import { ThemeProvider } from "@/app/providers/ThemeProvider"
 import { AuthProvider } from "@/features/auth"
 
 type AppProvidersProps = {
@@ -20,8 +21,10 @@ export function AppProviders({ children }: AppProvidersProps) {
   )
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   )
 }

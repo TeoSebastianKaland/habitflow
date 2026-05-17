@@ -18,6 +18,7 @@ export type Database = {
           color: string | null
           icon: string | null
           frequency: "daily" | "weekly"
+          schedule_days: number[] | null
           archived: boolean
           created_at: string
           updated_at: string
@@ -30,6 +31,7 @@ export type Database = {
           color?: string | null
           icon?: string | null
           frequency?: "daily" | "weekly"
+          schedule_days?: number[] | null
           archived?: boolean
           created_at?: string
           updated_at?: string
@@ -42,6 +44,7 @@ export type Database = {
           color?: string | null
           icon?: string | null
           frequency?: "daily" | "weekly"
+          schedule_days?: number[] | null
           archived?: boolean
           created_at?: string
           updated_at?: string
@@ -60,18 +63,21 @@ export type Database = {
         Row: {
           id: string
           habit_id: string
+          completed_on: string
           completed_at: string
           created_at: string
         }
         Insert: {
           id?: string
           habit_id: string
+          completed_on: string
           completed_at?: string
           created_at?: string
         }
         Update: {
           id?: string
           habit_id?: string
+          completed_on?: string
           completed_at?: string
           created_at?: string
         }

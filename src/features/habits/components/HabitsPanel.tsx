@@ -1,82 +1,50 @@
-import { Plus } from "lucide-react"
+import { RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { HabitDialog } from "@/features/habits/components/HabitDialog"
 import { HabitList } from "@/features/habits/components/HabitList"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
-  useArchiveHabit,
-  useCreateHabit,
-  useDeleteHabit,
   useHabits,
-  useUpdateHabit,
+  useToggleHabitCompletion,
 } from "@/features/habits/hooks/useHabits"
-import type { HabitInput } from "@/features/habits/api"
+import { isHabitScheduledOn } from "@/features/habits/schedule"
+import type { HabitStreakMap } from "@/features/habits/streaks"
 import type { Habit } from "@/types/habit"
 
 type HabitsPanelProps = {
-  userId: string | undefined
+  completedHabitIds: Set<string>
+  completedOn: string
+  scheduledOn?: string
+  streaks: HabitStreakMap
 }
 
-export function HabitsPanel({ userId }: HabitsPanelProps) {
+export function HabitsPanel({
+  completedHabitIds,
+  completedOn,
+  scheduledOn,
+  streaks,
+}: HabitsPanelProps) {
   const [actionError, setActionError] = useState<string | null>(null)
   const habitsQuery = useHabits()
-  const createHabit = useCreateHabit(userId)
-  const updateHabit = useUpdateHabit()
-  const archiveHabit = useArchiveHabit()
-  const deleteHabit = useDeleteHabit()
+  const toggleCompletion = useToggleHabitCompletion(completedOn)
 
   const habits = habitsQuery.data ?? []
-  const activeHabits = habits.filter((habit) => !habit.archived)
-  const archivedHabits = habits.filter((habit) => habit.archived)
-  const isMutating =
-    createHabit.isPending ||
-    updateHabit.isPending ||
-    archiveHabit.isPending ||
-    deleteHabit.isPending
+  const activeHabits = habits.filter(
+    (habit) =>
+      !habit.archived &&
+      (!scheduledOn || isHabitScheduledOn(habit, scheduledOn)),
+  )
+  const isMutating = toggleCompletion.isPending
 
-  async function handleCreate(input: HabitInput) {
+  function handleCompletionToggle(habit: Habit, isCompleted: boolean) {
     setActionError(null)
-    try {
-      await createHabit.mutateAsync(input)
-    } catch (error) {
-      setActionError(getHabitErrorMessage(error))
-      throw error
-    }
-  }
-
-  async function handleUpdate(habit: Habit, input: HabitInput) {
-    setActionError(null)
-    try {
-      await updateHabit.mutateAsync({ habitId: habit.id, input })
-    } catch (error) {
-      setActionError(getHabitErrorMessage(error))
-      throw error
-    }
-  }
-
-  function handleArchive(habit: Habit) {
-    setActionError(null)
-    archiveHabit.mutate(
-      { habitId: habit.id, archived: !habit.archived },
+    toggleCompletion.mutate(
+      { habitId: habit.id, isCompleted },
       {
         onError: (error) => setActionError(getHabitErrorMessage(error)),
       },
     )
-  }
-
-  function handleDelete(habit: Habit) {
-    const confirmed = window.confirm(
-      `Delete "${habit.title}"? This also removes its completion history.`,
-    )
-
-    if (!confirmed) return
-
-    setActionError(null)
-    deleteHabit.mutate(habit.id, {
-      onError: (error) => setActionError(getHabitErrorMessage(error)),
-    })
   }
 
   return (
@@ -88,19 +56,6 @@ export function HabitsPanel({ userId }: HabitsPanelProps) {
             Create and manage the routines you want to keep close.
           </p>
         </div>
-        <HabitDialog
-          title="Create habit"
-          description="Start with a clear habit you can complete quickly."
-          submitLabel="Create habit"
-          isSubmitting={createHabit.isPending}
-          onSubmit={handleCreate}
-          trigger={
-            <Button className="w-full sm:w-auto" type="button">
-              <Plus className="h-4 w-4" />
-              New habit
-            </Button>
-          }
-        />
       </div>
 
       {actionError && !habitsQuery.isError ? (
@@ -118,35 +73,44 @@ export function HabitsPanel({ userId }: HabitsPanelProps) {
       ) : null}
 
       {habitsQuery.isError ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
-          {getHabitErrorMessage(habitsQuery.error)}
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6">
+          <p className="text-sm font-medium text-destructive">
+            Could not load habits
+          </p>
+          <p className="mt-1 text-sm text-destructive/90">
+            {getHabitErrorMessage(habitsQuery.error)}
+          </p>
+          <Button
+            className="mt-4"
+            type="button"
+            variant="secondary"
+            onClick={() => void habitsQuery.refetch()}
+          >
+            <RotateCcw className="h-4 w-4" />
+            Try again
+          </Button>
         </div>
       ) : null}
 
       {!habitsQuery.isLoading && !habitsQuery.isError ? (
         <div className="space-y-8">
-          <HabitList
-            habits={activeHabits}
-            isBusy={isMutating}
-            onArchive={handleArchive}
-            onDelete={handleDelete}
-            onUpdate={handleUpdate}
-          />
-
-          {archivedHabits.length > 0 ? (
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-muted-foreground">
-                Archived
-              </h3>
-              <HabitList
-                habits={archivedHabits}
-                isBusy={isMutating}
-                onArchive={handleArchive}
-                onDelete={handleDelete}
-                onUpdate={handleUpdate}
-              />
-            </div>
-          ) : null}
+          {activeHabits.length > 0 ? (
+            <HabitList
+              habits={activeHabits}
+              completedHabitIds={completedHabitIds}
+              streaks={streaks}
+              isBusy={isMutating}
+              onCompletionToggle={handleCompletionToggle}
+            />
+          ) : (
+            <Card className="p-6">
+              <p className="text-base font-semibold">No active habits yet</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Use the Edit habits page to create a routine, or come back on a
+                scheduled day.
+              </p>
+            </Card>
+          )}
         </div>
       ) : null}
     </section>

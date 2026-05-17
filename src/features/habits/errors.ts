@@ -22,6 +22,10 @@ export function getHabitErrorMessage(error: unknown) {
       return "Supabase is missing the habits table. Apply the migration in supabase/migrations, then refresh this page."
     }
 
+    if (message?.includes("completed_on")) {
+      return "Supabase is missing the daily completion migration. Apply the latest migration in supabase/migrations, then refresh this page."
+    }
+
     return [message, details, hint].filter(Boolean).join(" ")
   }
 
