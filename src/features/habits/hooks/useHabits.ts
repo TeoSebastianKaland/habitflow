@@ -68,6 +68,9 @@ export function useCreateHabit(userId: string | undefined) {
           {
             id: `temporary-${crypto.randomUUID()}`,
             userId,
+            parentHabitId: null,
+            routineType: input.routineType,
+            position: 0,
             title: input.title,
             description: input.description,
             icon: input.icon,
@@ -109,7 +112,13 @@ export function useUpdateHabit() {
           habit.id === habitId
             ? {
                 ...habit,
-                ...input,
+                title: input.title,
+                description: input.description,
+                icon: input.icon,
+                color: input.color,
+                frequency: input.frequency,
+                scheduleDays: input.scheduleDays,
+                routineType: input.routineType,
                 updatedAt: now,
               }
             : habit,
@@ -176,7 +185,9 @@ export function useDeleteHabit() {
       const previousHabits = queryClient.getQueryData<Habit[]>(habitsQueryKey)
 
       queryClient.setQueryData<Habit[]>(habitsQueryKey, (current = []) =>
-        current.filter((habit) => habit.id !== habitId),
+        current.filter(
+          (habit) => habit.id !== habitId && habit.parentHabitId !== habitId,
+        ),
       )
 
       return { previousHabits }
@@ -196,23 +207,37 @@ export function useToggleHabitCompletion(completedOn: string) {
 
   return useMutation({
     mutationFn: async ({
+      habitIds,
       habitId,
       isCompleted,
     }: {
       habitId: string
+      habitIds?: string[]
       isCompleted: boolean
     }) => {
+      const targetHabitIds = habitIds ?? [habitId]
+
       if (isCompleted) {
-        await undoHabitCompletion(habitId, completedOn)
+        await Promise.all(
+          targetHabitIds.map((targetHabitId) =>
+            undoHabitCompletion(targetHabitId, completedOn),
+          ),
+        )
         return
       }
 
-      await completeHabit(habitId, completedOn)
+      await Promise.all(
+        targetHabitIds.map((targetHabitId) =>
+          completeHabit(targetHabitId, completedOn),
+        ),
+      )
     },
     onMutate: async ({
+      habitIds,
       habitId,
       isCompleted,
     }): Promise<HabitCompletionsSnapshot> => {
+      const targetHabitIds = habitIds ?? [habitId]
       await queryClient.cancelQueries({ queryKey })
       await queryClient.cancelQueries({
         queryKey: habitCompletionHistoryQueryKey,
@@ -223,19 +248,32 @@ export function useToggleHabitCompletion(completedOn: string) {
         habitCompletionHistoryQueryKey,
       )
       const now = new Date().toISOString()
-      const optimisticCompletion: HabitCompletion = {
-        id: `temporary-${crypto.randomUUID()}`,
-        habitId,
-        completedOn,
-        completedAt: now,
-      }
+      const optimisticCompletions = targetHabitIds.map<HabitCompletion>(
+        (targetHabitId) => ({
+          id: `temporary-${crypto.randomUUID()}`,
+          habitId: targetHabitId,
+          completedOn,
+          completedAt: now,
+        }),
+      )
 
       queryClient.setQueryData<HabitCompletion[]>(queryKey, (current = []) => {
         if (isCompleted) {
-          return current.filter((completion) => completion.habitId !== habitId)
+          return current.filter(
+            (completion) => !targetHabitIds.includes(completion.habitId),
+          )
         }
 
-        return [...current, optimisticCompletion]
+        const currentHabitIds = new Set(
+          current.map((completion) => completion.habitId),
+        )
+
+        return [
+          ...current,
+          ...optimisticCompletions.filter(
+            (completion) => !currentHabitIds.has(completion.habitId),
+          ),
+        ]
       })
 
       queryClient.setQueryData<HabitCompletion[]>(
@@ -245,13 +283,27 @@ export function useToggleHabitCompletion(completedOn: string) {
             return current.filter(
               (completion) =>
                 !(
-                  completion.habitId === habitId &&
+                  targetHabitIds.includes(completion.habitId) &&
                   completion.completedOn === completedOn
                 ),
             )
           }
 
-          return [...current, optimisticCompletion]
+          const currentKeys = new Set(
+            current.map(
+              (completion) => `${completion.habitId}:${completion.completedOn}`,
+            ),
+          )
+
+          return [
+            ...current,
+            ...optimisticCompletions.filter(
+              (completion) =>
+                !currentKeys.has(
+                  `${completion.habitId}:${completion.completedOn}`,
+                ),
+            ),
+          ]
         },
       )
 

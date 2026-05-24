@@ -1,6 +1,6 @@
-import { ArrowLeft, Search } from "lucide-react"
+import { ArrowLeft, Search, Sparkles } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import { useCreateHabit, useHabits } from "@/features/habits/hooks/useHabits"
 import {
+  AIHabitBuilder,
   categoryLabels,
   HabitRecommendationCard,
   recommendedHabits,
@@ -26,6 +27,8 @@ const categoryOptions: Array<"all" | HabitRecommendationCategory> = [
   "focus",
 ]
 
+type ChooseHabitsMode = "recommended" | "ai"
+
 function normalizeTitle(title: string) {
   return title.trim().toLowerCase()
 }
@@ -36,8 +39,12 @@ function getCategoryLabel(category: "all" | HabitRecommendationCategory) {
 
 export function ChooseHabitsPage() {
   const { user } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const habitsQuery = useHabits()
   const createHabit = useCreateHabit(user?.id)
+  const initialMode =
+    searchParams.get("mode") === "ai" ? "ai" : "recommended"
+  const [mode, setMode] = useState<ChooseHabitsMode>(initialMode)
   const [selectedCategory, setSelectedCategory] = useState<
     "all" | HabitRecommendationCategory
   >("all")
@@ -80,6 +87,17 @@ export function ChooseHabitsPage() {
     }
   }
 
+  function handleModeChange(nextMode: ChooseHabitsMode) {
+    setMode(nextMode)
+
+    if (nextMode === "ai") {
+      setSearchParams({ mode: "ai" })
+      return
+    }
+
+    setSearchParams({})
+  }
+
   const actionError = createHabit.error
 
   return (
@@ -95,11 +113,11 @@ export function ChooseHabitsPage() {
         <div className="space-y-3">
           <p className="text-sm font-medium text-primary">Choose habits</p>
           <h1 className="max-w-3xl text-3xl font-semibold tracking-normal sm:text-4xl">
-            Browse recommended habits and add the ones that fit your life.
+            Browse proven habits or build a short list with AI guidance.
           </h1>
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            Each suggestion is practical, low-friction, and backed by concise
-            research notes so you can understand the habit before tracking it.
+            Start from practical recommendations, or answer a few prompts to
+            shape habit drafts you can review before adding them.
           </p>
         </div>
 
@@ -112,40 +130,72 @@ export function ChooseHabitsPage() {
         </Card>
       </section>
 
-      <section className="mt-6 space-y-4" aria-label="Habit filters">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            className="pl-9"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search habits"
-            aria-label="Search recommended habits"
-          />
-        </div>
-
-        <div className="flex gap-2 overflow-x-auto pb-1" role="list">
-          {categoryOptions.map((category) => (
-            <button
-              key={category}
-              type="button"
-              aria-pressed={selectedCategory === category}
-              onClick={() => setSelectedCategory(category)}
-              className={cn(
-                "h-9 shrink-0 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                selectedCategory === category
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              {getCategoryLabel(category)}
-            </button>
-          ))}
-        </div>
+      <section className="mt-6 flex gap-2" aria-label="Habit suggestion mode">
+        <button
+          type="button"
+          aria-pressed={mode === "recommended"}
+          onClick={() => handleModeChange("recommended")}
+          className={cn(
+            "h-10 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            mode === "recommended"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+          )}
+        >
+          Recommended
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "ai"}
+          onClick={() => handleModeChange("ai")}
+          className={cn(
+            "inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            mode === "ai"
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+          )}
+        >
+          <Sparkles className="h-4 w-4" />
+          AI builder
+        </button>
       </section>
+
+      {mode === "recommended" ? (
+        <section className="mt-6 space-y-4" aria-label="Habit filters">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              className="pl-9"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search habits"
+              aria-label="Search recommended habits"
+            />
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-1" role="list">
+            {categoryOptions.map((category) => (
+              <button
+                key={category}
+                type="button"
+                aria-pressed={selectedCategory === category}
+                onClick={() => setSelectedCategory(category)}
+                className={cn(
+                  "h-9 shrink-0 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  selectedCategory === category
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                )}
+              >
+                {getCategoryLabel(category)}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {actionError ? (
         <div className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -160,35 +210,57 @@ export function ChooseHabitsPage() {
         </div>
       ) : null}
 
-      <section
-        className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        aria-label="Recommended habits"
-      >
-        {visibleHabits.map((habit) => {
-          const isAdded =
-            addedIds.has(habit.id) ||
-            existingTitles.has(normalizeTitle(habit.input.title))
+      {mode === "recommended" ? (
+        <>
+          <div className="mt-6 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium">
+              {visibleHabits.length} recommended habit
+              {visibleHabits.length === 1 ? "" : "s"}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Sorted from most common starter habits to more specific options.
+            </p>
+          </div>
 
-          return (
-            <HabitRecommendationCard
-              key={habit.id}
-              habit={habit}
-              isAdded={isAdded}
-              isAdding={addingId === habit.id}
-              onAdd={handleAddHabit}
-            />
-          )
-        })}
-      </section>
+          <section
+            className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            aria-label="Recommended habits"
+          >
+            {visibleHabits.map((habit) => {
+              const isAdded =
+                addedIds.has(habit.id) ||
+                existingTitles.has(normalizeTitle(habit.input.title))
 
-      {visibleHabits.length === 0 ? (
-        <Card className="mt-6 p-6">
-          <p className="font-semibold">No habits found</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Try another search or category.
-          </p>
-        </Card>
-      ) : null}
+              return (
+                <HabitRecommendationCard
+                  key={habit.id}
+                  habit={habit}
+                  isAdded={isAdded}
+                  isAdding={addingId === habit.id}
+                  onAdd={handleAddHabit}
+                />
+              )
+            })}
+          </section>
+
+          {visibleHabits.length === 0 ? (
+            <Card className="mt-6 p-6">
+              <p className="font-semibold">No habits found</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Try another search or category.
+              </p>
+            </Card>
+          ) : null}
+        </>
+      ) : (
+        <section className="mt-6" aria-label="AI habit builder">
+          <AIHabitBuilder
+            existingTitles={existingTitles}
+            isSaving={createHabit.isPending}
+            onCreateHabit={(input) => createHabit.mutateAsync(input)}
+          />
+        </section>
+      )}
     </main>
   )
 }

@@ -20,8 +20,8 @@ const navItems = [
     icon: CheckCircle2,
   },
   {
-    label: "Edit habits",
-    shortLabel: "Edit",
+    label: "Habits",
+    shortLabel: "Habits",
     href: routes.newHabit,
     icon: ListChecks,
   },

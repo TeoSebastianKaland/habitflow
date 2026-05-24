@@ -5,6 +5,12 @@ import { Card } from "@/components/ui/card"
 import { HabitList } from "@/features/habits/components/HabitList"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
+  getRoutineItems,
+  getTopLevelHabits,
+  isRoutine,
+  isRoutineItem,
+} from "@/features/habits/routines"
+import {
   useHabits,
   useToggleHabitCompletion,
 } from "@/features/habits/hooks/useHabits"
@@ -30,17 +36,67 @@ export function HabitsPanel({
   const toggleCompletion = useToggleHabitCompletion(completedOn)
 
   const habits = habitsQuery.data ?? []
-  const activeHabits = habits.filter(
+  const activeHabits = getTopLevelHabits(habits).filter(
     (habit) =>
       !habit.archived &&
       (!scheduledOn || isHabitScheduledOn(habit, scheduledOn)),
   )
+  const routineItemsByHabitId = activeHabits.reduce<Record<string, Habit[]>>(
+    (groups, habit) => {
+      groups[habit.id] = getRoutineItems(habits, habit.id).filter(
+        (item) => !item.archived,
+      )
+      return groups
+    },
+    {},
+  )
   const isMutating = toggleCompletion.isPending
 
-  function handleCompletionToggle(habit: Habit, isCompleted: boolean) {
+  function getRoutineParentForItem(item: Habit) {
+    if (!isRoutineItem(item) || !item.parentHabitId) return null
+
+    return habits.find((habit) => habit.id === item.parentHabitId) ?? null
+  }
+
+  function handleCompletionToggle(
+    habit: Habit,
+    isCompleted: boolean,
+    habitIds?: string[],
+  ) {
     setActionError(null)
+    let targetHabitIds = habitIds ?? [habit.id]
+
+    if (isRoutine(habit)) {
+      targetHabitIds = [
+        habit.id,
+        ...getRoutineItems(habits, habit.id)
+          .filter((item) => !item.archived)
+          .map((item) => item.id),
+      ]
+    } else if (isRoutineItem(habit)) {
+      const routineParent = getRoutineParentForItem(habit)
+
+      if (routineParent) {
+        const siblingItems = getRoutineItems(habits, routineParent.id).filter(
+          (item) => !item.archived,
+        )
+        const nextCompletedIds = new Set(completedHabitIds)
+
+        if (isCompleted) {
+          nextCompletedIds.delete(habit.id)
+          targetHabitIds = [habit.id, routineParent.id]
+        } else {
+          nextCompletedIds.add(habit.id)
+
+          if (siblingItems.every((item) => nextCompletedIds.has(item.id))) {
+            targetHabitIds = [habit.id, routineParent.id]
+          }
+        }
+      }
+    }
+
     toggleCompletion.mutate(
-      { habitId: habit.id, isCompleted },
+      { habitId: habit.id, habitIds: targetHabitIds, isCompleted },
       {
         onError: (error) => setActionError(getHabitErrorMessage(error)),
       },
@@ -97,6 +153,7 @@ export function HabitsPanel({
           {activeHabits.length > 0 ? (
             <HabitList
               habits={activeHabits}
+              routineItemsByHabitId={routineItemsByHabitId}
               completedHabitIds={completedHabitIds}
               streaks={streaks}
               isBusy={isMutating}

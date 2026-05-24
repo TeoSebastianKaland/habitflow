@@ -13,6 +13,7 @@ import type { Habit } from "@/types/habit"
 
 type HabitDialogProps = {
   habit?: Habit
+  routineItems?: Habit[]
   title: string
   description: string
   submitLabel: string
@@ -24,6 +25,7 @@ type HabitDialogProps = {
 export function HabitDialog({
   description,
   habit,
+  routineItems = [],
   isSubmitting,
   submitLabel,
   title,
@@ -47,6 +49,7 @@ export function HabitDialog({
         </DialogHeader>
         <HabitForm
           habit={habit}
+          routineItems={routineItems}
           isSubmitting={isSubmitting}
           submitLabel={submitLabel}
           onSubmit={handleSubmit}

@@ -4,14 +4,20 @@ import type { Habit } from "@/types/habit"
 
 type HabitListProps = {
   habits: Habit[]
+  routineItemsByHabitId?: Record<string, Habit[]>
   completedHabitIds: Set<string>
   streaks: HabitStreakMap
   isBusy: boolean
-  onCompletionToggle: (habit: Habit, isCompleted: boolean) => void
+  onCompletionToggle: (
+    habit: Habit,
+    isCompleted: boolean,
+    habitIds?: string[],
+  ) => void
 }
 
 export function HabitList({
   habits,
+  routineItemsByHabitId = {},
   completedHabitIds,
   streaks,
   isBusy,
@@ -34,6 +40,8 @@ export function HabitList({
         <HabitCard
           key={habit.id}
           habit={habit}
+          routineItems={routineItemsByHabitId[habit.id] ?? []}
+          completedHabitIds={completedHabitIds}
           isCompleted={completedHabitIds.has(habit.id)}
           streak={streaks[habit.id] ?? { current: 0, longest: 0 }}
           isBusy={isBusy}

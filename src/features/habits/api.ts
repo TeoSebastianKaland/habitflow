@@ -4,6 +4,7 @@ import type {
   HabitCompletion,
   HabitFrequency,
   HabitScheduleDay,
+  RoutineType,
 } from "@/types/habit"
 import type { Database } from "@/types/database"
 
@@ -18,6 +19,13 @@ export type HabitInput = {
   color: string | null
   frequency: HabitFrequency
   scheduleDays: HabitScheduleDay[] | null
+  routineType: RoutineType | null
+  routineItems: RoutineItemInput[]
+}
+
+export type RoutineItemInput = {
+  id?: string
+  title: string
 }
 
 function requireSupabase() {
@@ -32,6 +40,9 @@ export function mapHabit(row: HabitRow): Habit {
   return {
     id: row.id,
     userId: row.user_id,
+    parentHabitId: row.parent_habit_id,
+    routineType: row.routine_type,
+    position: row.position,
     title: row.title,
     description: row.description,
     icon: row.icon,
@@ -59,6 +70,7 @@ export async function listHabits() {
     .from("habits")
     .select("*")
     .order("archived", { ascending: true })
+    .order("position", { ascending: true })
     .order("created_at", { ascending: false })
 
   if (error) throw error
@@ -78,11 +90,30 @@ export async function createHabit(userId: string, input: HabitInput) {
       color: input.color,
       frequency: input.frequency,
       schedule_days: input.scheduleDays,
+      routine_type: input.routineType,
     })
     .select()
     .single()
 
   if (error) throw error
+
+  if (input.routineType && input.routineItems.length > 0) {
+    const { error: routineItemsError } = await client.from("habits").insert(
+      input.routineItems.map((item, index) => ({
+        user_id: userId,
+        parent_habit_id: data.id,
+        title: item.title,
+        description: null,
+        icon: input.icon,
+        color: input.color,
+        frequency: input.frequency,
+        schedule_days: input.scheduleDays,
+        position: index,
+      })),
+    )
+
+    if (routineItemsError) throw routineItemsError
+  }
 
   return mapHabit(data)
 }
@@ -98,12 +129,79 @@ export async function updateHabit(habitId: string, input: HabitInput) {
       color: input.color,
       frequency: input.frequency,
       schedule_days: input.scheduleDays,
+      routine_type: input.routineType,
     })
     .eq("id", habitId)
     .select()
     .single()
 
   if (error) throw error
+
+  if (input.routineType) {
+    const existingItems = input.routineItems.filter((item) => item.id)
+    const existingItemIds = existingItems.map((item) => item.id as string)
+    const newItems = input.routineItems.filter((item) => !item.id)
+
+    if (existingItemIds.length > 0) {
+      const { error: deleteRemovedError } = await client
+        .from("habits")
+        .delete()
+        .eq("parent_habit_id", habitId)
+        .not("id", "in", `(${existingItemIds.join(",")})`)
+
+      if (deleteRemovedError) throw deleteRemovedError
+    } else {
+      const { error: deleteAllError } = await client
+        .from("habits")
+        .delete()
+        .eq("parent_habit_id", habitId)
+
+      if (deleteAllError) throw deleteAllError
+    }
+
+    for (const [index, item] of existingItems.entries()) {
+      const { error: updateItemError } = await client
+        .from("habits")
+        .update({
+          title: item.title,
+          icon: input.icon,
+          color: input.color,
+          frequency: input.frequency,
+          schedule_days: input.scheduleDays,
+          archived: false,
+          position: index,
+        })
+        .eq("id", item.id as string)
+        .eq("parent_habit_id", habitId)
+
+      if (updateItemError) throw updateItemError
+    }
+
+    if (newItems.length > 0) {
+      const { error: createItemsError } = await client.from("habits").insert(
+        newItems.map((item, index) => ({
+          user_id: data.user_id,
+          parent_habit_id: habitId,
+          title: item.title,
+          description: null,
+          icon: input.icon,
+          color: input.color,
+          frequency: input.frequency,
+          schedule_days: input.scheduleDays,
+          position: existingItems.length + index,
+        })),
+      )
+
+      if (createItemsError) throw createItemsError
+    }
+  } else {
+    const { error: deleteRoutineItemsError } = await client
+      .from("habits")
+      .delete()
+      .eq("parent_habit_id", habitId)
+
+    if (deleteRoutineItemsError) throw deleteRoutineItemsError
+  }
 
   return mapHabit(data)
 }
@@ -157,11 +255,14 @@ export async function completeHabit(habitId: string, completedOn: string) {
   const client = requireSupabase()
   const { data, error } = await client
     .from("habit_completions")
-    .insert({
-      habit_id: habitId,
-      completed_on: completedOn,
-      completed_at: new Date().toISOString(),
-    })
+    .upsert(
+      {
+        habit_id: habitId,
+        completed_on: completedOn,
+        completed_at: new Date().toISOString(),
+      },
+      { onConflict: "habit_id,completed_on" },
+    )
     .select()
     .single()
 

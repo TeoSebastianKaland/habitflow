@@ -1,63 +1,203 @@
-import { ArrowLeft } from "lucide-react"
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { getTodayKey } from "@/features/habits/date"
+import { HabitDialog } from "@/features/habits/components/HabitDialog"
+import type { HabitInput } from "@/features/habits/api"
+import { addDays, getTodayKey, parseDateKey } from "@/features/habits/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
-  useArchiveHabit,
   useDeleteHabit,
   useHabitCompletionHistory,
-  useHabitCompletions,
   useHabits,
-  useToggleHabitCompletion,
   useUpdateHabit,
 } from "@/features/habits/hooks/useHabits"
+import {
+  getHabitScheduleLabel,
+  isHabitScheduledOn,
+  weekDays,
+} from "@/features/habits/schedule"
+import { getRoutineItems, getRoutineLabel } from "@/features/habits/routines"
 import { calculateHabitStreak } from "@/features/habits/streaks"
-import type { HabitInput } from "@/features/habits/api"
-import { HabitDetailsHeader } from "@/features/statistics/components/HabitDetailsHeader"
-import { HabitManagement } from "@/features/statistics/components/HabitManagement"
-import { RecentHistory } from "@/features/statistics/components/RecentHistory"
-import { getHabitCompletionSet } from "@/features/statistics"
 import { routes } from "@/lib/constants/routes"
-import type { Habit } from "@/types/habit"
+import { cn } from "@/lib/utils"
+import type { Habit, HabitCompletion } from "@/types/habit"
+
+const monthFormatter = new Intl.DateTimeFormat("en", {
+  month: "long",
+  year: "numeric",
+})
+
+const habitAccentClasses = {
+  amber: {
+    solid: "bg-amber-400 text-amber-950",
+    text: "text-amber-500",
+    border: "border-amber-400 text-amber-500",
+  },
+  blue: {
+    solid: "bg-blue-500 text-white",
+    text: "text-blue-500",
+    border: "border-blue-500 text-blue-500",
+  },
+  rose: {
+    solid: "bg-rose-500 text-white",
+    text: "text-rose-500",
+    border: "border-rose-500 text-rose-500",
+  },
+  teal: {
+    solid: "bg-teal-500 text-white",
+    text: "text-teal-500",
+    border: "border-teal-500 text-teal-500",
+  },
+  violet: {
+    solid: "bg-violet-500 text-white",
+    text: "text-violet-500",
+    border: "border-violet-500 text-violet-500",
+  },
+} as const
+
+type MonthDay = {
+  date: Date
+  dateKey: string
+  dayOfMonth: number
+  isCurrentMonth: boolean
+}
+
+function getHabitAccent(color: Habit["color"]) {
+  if (color && color in habitAccentClasses) {
+    return habitAccentClasses[color as keyof typeof habitAccentClasses]
+  }
+
+  return habitAccentClasses.teal
+}
+
+function getMonthGrid(monthDate: Date) {
+  const firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1)
+  const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0)
+  const firstWeekday = firstDay.getDay()
+  const startOffset = firstWeekday === 0 ? -6 : 1 - firstWeekday
+  const startDate = addDays(firstDay, startOffset)
+  const grid: MonthDay[] = []
+
+  for (let index = 0; index < 42; index += 1) {
+    const date = addDays(startDate, index)
+
+    grid.push({
+      date,
+      dateKey: getTodayKey(date),
+      dayOfMonth: date.getDate(),
+      isCurrentMonth: date.getMonth() === monthDate.getMonth(),
+    })
+  }
+
+  const lastVisibleDay = grid[grid.length - 1]
+
+  if (
+    lastVisibleDay.date > lastDay &&
+    grid.slice(35).every((day) => !day.isCurrentMonth)
+  ) {
+    return grid.slice(0, 35)
+  }
+
+  return grid
+}
+
+function getCompletedKeys(habit: Habit, completions: HabitCompletion[]) {
+  return new Set(
+    completions
+      .filter((completion) => completion.habitId === habit.id)
+      .map((completion) => completion.completedOn),
+  )
+}
+
+function buildHabitRate(
+  habit: Habit,
+  completionKeys: Set<string>,
+  startKey: string,
+  endKey: string,
+) {
+  let expected = 0
+  let completed = 0
+
+  for (
+    let date = parseDateKey(startKey);
+    getTodayKey(date) <= endKey;
+    date = addDays(date, 1)
+  ) {
+    const dateKey = getTodayKey(date)
+
+    if (!isHabitScheduledOn(habit, dateKey)) continue
+
+    expected += 1
+
+    if (completionKeys.has(dateKey)) {
+      completed += 1
+    }
+  }
+
+  return {
+    completed,
+    expected,
+    percentage: expected > 0 ? Math.round((completed / expected) * 100) : 0,
+  }
+}
+
+function getRollingRate(
+  habit: Habit,
+  completionKeys: Set<string>,
+  dayCount: number,
+  todayKey: string,
+) {
+  const startKey = getTodayKey(addDays(parseDateKey(todayKey), -(dayCount - 1)))
+
+  return buildHabitRate(habit, completionKeys, startKey, todayKey)
+}
+
+type StatCardProps = {
+  label: string
+  value: string | number
+  detail: string
+  accentClassName?: string
+}
+
+function StatCard({ accentClassName, detail, label, value }: StatCardProps) {
+  return (
+    <Card className="p-4 text-center">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={cn("mt-2 text-3xl font-semibold", accentClassName)}>
+        {value}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+    </Card>
+  )
+}
 
 export function HabitDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [actionError, setActionError] = useState<string | null>(null)
   const todayKey = getTodayKey()
+  const [visibleMonth, setVisibleMonth] = useState(() => parseDateKey(todayKey))
   const habitsQuery = useHabits()
-  const completionsQuery = useHabitCompletions(todayKey)
   const completionHistoryQuery = useHabitCompletionHistory()
   const updateHabit = useUpdateHabit()
-  const archiveHabit = useArchiveHabit()
   const deleteHabit = useDeleteHabit()
-  const toggleCompletion = useToggleHabitCompletion(todayKey)
   const habits = habitsQuery.isError ? [] : (habitsQuery.data ?? [])
   const habit = habits.find((item) => item.id === id)
   const completions = completionHistoryQuery.isError
     ? []
     : (completionHistoryQuery.data ?? [])
-  const todayCompletions = completionsQuery.isError
-    ? []
-    : (completionsQuery.data ?? [])
-  const isCompletedToday = Boolean(
-    habit &&
-    todayCompletions.some((completion) => completion.habitId === habit.id),
-  )
-  const isLoading =
-    habitsQuery.isLoading ||
-    completionsQuery.isLoading ||
-    completionHistoryQuery.isLoading
-  const queryError =
-    habitsQuery.error ?? completionsQuery.error ?? completionHistoryQuery.error
-  const isMutating =
-    updateHabit.isPending ||
-    archiveHabit.isPending ||
-    deleteHabit.isPending ||
-    toggleCompletion.isPending
+  const isLoading = habitsQuery.isLoading || completionHistoryQuery.isLoading
+  const queryError = habitsQuery.error ?? completionHistoryQuery.error
+  const isMutating = updateHabit.isPending || deleteHabit.isPending
 
   async function handleUpdate(selectedHabit: Habit, input: HabitInput) {
     setActionError(null)
@@ -70,32 +210,6 @@ export function HabitDetailsPage() {
     }
   }
 
-  function handleArchive(selectedHabit: Habit) {
-    setActionError(null)
-    archiveHabit.mutate(
-      {
-        habitId: selectedHabit.id,
-        archived: !selectedHabit.archived,
-      },
-      {
-        onError: (error) => setActionError(getHabitErrorMessage(error)),
-      },
-    )
-  }
-
-  function handleCompletionToggle(selectedHabit: Habit) {
-    setActionError(null)
-    toggleCompletion.mutate(
-      {
-        habitId: selectedHabit.id,
-        isCompleted: isCompletedToday,
-      },
-      {
-        onError: (error) => setActionError(getHabitErrorMessage(error)),
-      },
-    )
-  }
-
   function handleDelete(selectedHabit: Habit) {
     const confirmed = window.confirm(
       `Delete "${selectedHabit.title}"? This also removes its completion history.`,
@@ -105,15 +219,22 @@ export function HabitDetailsPage() {
 
     setActionError(null)
     deleteHabit.mutate(selectedHabit.id, {
-      onSuccess: () => navigate(routes.dashboard, { replace: true }),
+      onSuccess: () => navigate(routes.newHabit, { replace: true }),
       onError: (error) => setActionError(getHabitErrorMessage(error)),
     })
   }
 
+  function changeMonth(amount: number) {
+    setVisibleMonth(
+      (current) =>
+        new Date(current.getFullYear(), current.getMonth() + amount, 1),
+    )
+  }
+
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:py-8">
-        <Card className="h-48 animate-pulse bg-muted" />
+      <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6 sm:py-8">
+        <Card className="h-96 animate-pulse bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <Card className="h-28 animate-pulse bg-muted" />
           <Card className="h-28 animate-pulse bg-muted" />
@@ -126,10 +247,10 @@ export function HabitDetailsPage() {
   if (queryError) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:py-8">
-        <Button asChild type="button" variant="ghost">
-          <Link to={routes.dashboard}>
+        <Button asChild type="button" variant="ghost" className="-ml-3">
+          <Link to={routes.newHabit}>
             <ArrowLeft className="h-4 w-4" />
-            Dashboard
+            Habits
           </Link>
         </Button>
         <Card className="mt-4 border-destructive/30 bg-destructive/10 p-6">
@@ -147,10 +268,10 @@ export function HabitDetailsPage() {
   if (!habit) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:py-8">
-        <Button asChild type="button" variant="ghost">
-          <Link to={routes.dashboard}>
+        <Button asChild type="button" variant="ghost" className="-ml-3">
+          <Link to={routes.newHabit}>
             <ArrowLeft className="h-4 w-4" />
-            Dashboard
+            Habits
           </Link>
         </Button>
         <Card className="mt-4 p-6">
@@ -163,29 +284,104 @@ export function HabitDetailsPage() {
     )
   }
 
+  const accent = getHabitAccent(habit.color)
+  const routineItems = getRoutineItems(habits, habit.id)
+  const routineLabel = getRoutineLabel(habit)
   const habitCompletions = completions.filter(
     (completion) => completion.habitId === habit.id,
   )
+  const completionKeys = getCompletedKeys(habit, completions)
+  const monthGrid = getMonthGrid(visibleMonth)
+  const firstMonthKey = getTodayKey(
+    new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1),
+  )
+  const lastMonthKey = getTodayKey(
+    new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0),
+  )
+  const monthRate = buildHabitRate(
+    habit,
+    completionKeys,
+    firstMonthKey,
+    lastMonthKey > todayKey ? todayKey : lastMonthKey,
+  )
   const streak = calculateHabitStreak(habit, habitCompletions, todayKey)
-  const completedPeriods = getHabitCompletionSet(habit, habitCompletions)
+  const rollingRates = [
+    {
+      label: "7 Days",
+      rate: getRollingRate(habit, completionKeys, 7, todayKey),
+    },
+    {
+      label: "30 Days",
+      rate: getRollingRate(habit, completionKeys, 30, todayKey),
+    },
+    {
+      label: "90 Days",
+      rate: getRollingRate(habit, completionKeys, 90, todayKey),
+    },
+  ]
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-8 sm:py-8">
-      <Button asChild type="button" variant="ghost">
-        <Link to={routes.dashboard}>
-          <ArrowLeft className="h-4 w-4" />
-          Dashboard
-        </Link>
-      </Button>
+    <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6 sm:py-8">
+      <div className="flex items-center justify-between gap-3">
+        <Button asChild type="button" variant="ghost" className="-ml-3">
+          <Link to={routes.newHabit}>
+            <ArrowLeft className="h-4 w-4" />
+            Habits
+          </Link>
+        </Button>
 
-      <HabitDetailsHeader
-        habit={habit}
-        isCompletedToday={isCompletedToday}
-        isMutating={isMutating}
-        isTogglePending={toggleCompletion.isPending}
-        onCompletionToggle={handleCompletionToggle}
-        onUpdate={handleUpdate}
-      />
+        <div className="flex gap-2">
+          <HabitDialog
+            habit={habit}
+            routineItems={routineItems}
+            title="Edit habit"
+            description="Update this habit's name, color, icon, and schedule."
+            submitLabel="Save changes"
+            isSubmitting={updateHabit.isPending}
+            onSubmit={(input) => handleUpdate(habit, input)}
+            trigger={
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                disabled={isMutating}
+                aria-label={`Edit ${habit.title}`}
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+            }
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            disabled={isMutating}
+            aria-label={`Delete ${habit.title}`}
+            onClick={() => handleDelete(habit)}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      </div>
+
+      <header className="mt-6">
+        <p className={cn("text-sm font-medium", accent.text)}>
+          {routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)}
+        </p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-normal">
+          {habit.title}
+        </h1>
+        {habit.description ? (
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            {habit.description}
+          </p>
+        ) : null}
+        {routineItems.length > 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {routineItems.length} habits inside this routine.
+          </p>
+        ) : null}
+      </header>
 
       {actionError ? (
         <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -193,43 +389,136 @@ export function HabitDetailsPage() {
         </div>
       ) : null}
 
-      <section className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Current streak</p>
-          <p className="mt-2 text-3xl font-semibold">{streak.current}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Longest streak</p>
-          <p className="mt-2 text-3xl font-semibold">{streak.longest}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-sm text-muted-foreground">Completions</p>
-          <p className="mt-2 text-3xl font-semibold">{completedPeriods.size}</p>
-        </Card>
-      </section>
-
-      <section className="mt-8 space-y-3">
-        <div>
-          <h2 className="text-xl font-semibold">Recent history</h2>
-          <p className="text-sm text-muted-foreground">
-            {habit.frequency === "weekly"
-              ? "The last 12 weekly periods for this habit."
-              : "The last 14 scheduled days for this habit."}
-          </p>
+      <Card className="mt-6 border-0 bg-card/95 p-4 shadow-sm sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Previous month"
+            onClick={() => changeMonth(-1)}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <h2 className="text-center text-2xl font-semibold">
+            {monthFormatter.format(visibleMonth)}
+          </h2>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Next month"
+            onClick={() => changeMonth(1)}
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Button>
         </div>
-        <RecentHistory
-          habit={habit}
-          completedPeriods={completedPeriods}
-          todayKey={todayKey}
+
+        <div className="mt-6 grid grid-cols-7 gap-2 text-center">
+          {weekDays.map((day) => (
+            <p
+              key={day.value}
+              className="text-sm font-medium text-muted-foreground"
+            >
+              {day.shortLabel.slice(0, 1)}
+            </p>
+          ))}
+        </div>
+
+        <div className="mt-3 grid grid-cols-7 gap-2">
+          {monthGrid.map((day) => {
+            const isScheduled = isHabitScheduledOn(habit, day.dateKey)
+            const isCompleted = completionKeys.has(day.dateKey)
+            const isToday = day.dateKey === todayKey
+            const isFuture = day.dateKey > todayKey
+
+            return (
+              <div
+                key={day.dateKey}
+                className={cn(
+                  "flex aspect-square items-center justify-center rounded-full border text-sm font-semibold sm:text-base",
+                  isCompleted
+                    ? cn("border-transparent", accent.solid)
+                    : isToday
+                      ? cn("border-2 bg-transparent", accent.border)
+                      : "border-transparent bg-transparent text-foreground",
+                  !day.isCurrentMonth && "text-muted-foreground/30",
+                  day.isCurrentMonth &&
+                    isScheduled &&
+                    !isCompleted &&
+                    !isToday &&
+                    !isFuture &&
+                    "text-foreground",
+                  day.isCurrentMonth &&
+                    isScheduled &&
+                    !isCompleted &&
+                    isFuture &&
+                    "text-muted-foreground/40",
+                  day.isCurrentMonth &&
+                    !isScheduled &&
+                    !isCompleted &&
+                    "text-muted-foreground/40",
+                )}
+                aria-label={`${day.dayOfMonth}: ${
+                  isCompleted
+                    ? "completed"
+                    : isScheduled
+                      ? "not completed"
+                      : "not scheduled"
+                }`}
+              >
+                {day.dayOfMonth}
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
+      <section
+        className="mt-4 grid gap-3 sm:grid-cols-3"
+        aria-label="Monthly stats"
+      >
+        <StatCard
+          label="This month"
+          value={`${monthRate.completed}/${monthRate.expected}`}
+          detail="days completed"
+          accentClassName={accent.text}
+        />
+        <StatCard
+          label="Current streak"
+          value={streak.current}
+          detail="days"
+          accentClassName={accent.text}
+        />
+        <StatCard
+          label="Best streak"
+          value={streak.longest}
+          detail="days"
+          accentClassName={accent.text}
         />
       </section>
 
-      <HabitManagement
-        habit={habit}
-        isMutating={isMutating}
-        onArchive={handleArchive}
-        onDelete={handleDelete}
-      />
+      <section className="mt-8">
+        <h2 className="text-2xl font-semibold tracking-normal">Success Rate</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {rollingRates.map(({ label, rate }) => (
+            <StatCard
+              key={label}
+              label={label}
+              value={`${rate.percentage}%`}
+              detail="success"
+              accentClassName={accent.text}
+            />
+          ))}
+        </div>
+      </section>
+
+      {isMutating ? (
+        <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Saving changes
+        </div>
+      ) : null}
     </main>
   )
 }

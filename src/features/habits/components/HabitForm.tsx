@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
-import { useForm } from "react-hook-form"
+import { Loader2, Plus, X } from "lucide-react"
+import { useFieldArray, useForm } from "react-hook-form"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,43 +11,62 @@ import {
   type HabitColorName,
   type HabitIconName,
 } from "@/features/habits/options"
-import {
-  getHabitScheduleLabel,
-  weekDays,
-} from "@/features/habits/schedule"
+import { getHabitScheduleLabel, weekDays } from "@/features/habits/schedule"
 import type { HabitInput } from "@/features/habits/api"
 import { cn } from "@/lib/utils"
-import type { Habit, HabitScheduleDay } from "@/types/habit"
+import type { Habit, HabitScheduleDay, RoutineType } from "@/types/habit"
 
-const habitSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Name the habit.")
-    .max(80, "Keep it under 80 characters."),
-  description: z
-    .string()
-    .trim()
-    .max(240, "Keep it under 240 characters.")
-    .optional(),
-  icon: z.enum(["circle", "target", "heart", "book", "activity"]),
-  color: z.enum(["teal", "blue", "rose", "amber", "violet"]),
-  scheduleMode: z.enum(["everyday", "custom"]),
-  scheduleDays: z.array(z.number().min(0).max(6)),
-}).superRefine((values, context) => {
-  if (values.scheduleMode === "custom" && values.scheduleDays.length === 0) {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Choose at least one day.",
-      path: ["scheduleDays"],
-    })
-  }
-})
+const habitSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(1, "Name the habit.")
+      .max(80, "Keep it under 80 characters."),
+    description: z
+      .string()
+      .trim()
+      .max(240, "Keep it under 240 characters.")
+      .optional(),
+    icon: z.enum(["circle", "target", "heart", "book", "activity"]),
+    color: z.enum(["teal", "blue", "rose", "amber", "violet"]),
+    routineType: z.enum(["habit", "morning", "night"]),
+    routineItems: z.array(
+      z.object({
+        id: z.string().optional(),
+        title: z
+          .string()
+          .trim()
+          .min(1, "Name this routine habit.")
+          .max(80, "Keep it under 80 characters."),
+      }),
+    ),
+    scheduleMode: z.enum(["everyday", "custom"]),
+    scheduleDays: z.array(z.number().min(0).max(6)),
+  })
+  .superRefine((values, context) => {
+    if (values.scheduleMode === "custom" && values.scheduleDays.length === 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Choose at least one day.",
+        path: ["scheduleDays"],
+      })
+    }
+
+    if (values.routineType !== "habit" && values.routineItems.length === 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Add at least one habit inside this routine.",
+        path: ["routineItems"],
+      })
+    }
+  })
 
 type HabitFormValues = z.infer<typeof habitSchema>
 
 type HabitFormProps = {
   habit?: Habit
+  routineItems?: Habit[]
   submitLabel: string
   isSubmitting: boolean
   onSubmit: (input: HabitInput) => Promise<void>
@@ -56,10 +75,12 @@ type HabitFormProps = {
 export function HabitForm({
   habit,
   isSubmitting,
+  routineItems = [],
   submitLabel,
   onSubmit,
 }: HabitFormProps) {
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
@@ -72,13 +93,23 @@ export function HabitForm({
       description: habit?.description ?? "",
       icon: (habit?.icon as HabitIconName | null) ?? "circle",
       color: (habit?.color as HabitColorName | null) ?? "teal",
+      routineType: habit?.routineType ?? "habit",
+      routineItems: routineItems.map((item) => ({
+        id: item.id,
+        title: item.title,
+      })),
       scheduleMode: habit?.scheduleDays?.length ? "custom" : "everyday",
       scheduleDays: habit?.scheduleDays ?? [],
     },
   })
+  const { append, fields, remove } = useFieldArray({
+    control,
+    name: "routineItems",
+  })
 
   const selectedColor = watch("color")
   const selectedIcon = watch("icon")
+  const selectedRoutineType = watch("routineType")
   const selectedScheduleMode = watch("scheduleMode")
   const selectedScheduleDays = watch("scheduleDays")
 
@@ -97,6 +128,17 @@ export function HabitForm({
       color: values.color,
       frequency: "daily",
       scheduleDays,
+      routineType:
+        values.routineType === "habit"
+          ? null
+          : (values.routineType as RoutineType),
+      routineItems:
+        values.routineType === "habit"
+          ? []
+          : values.routineItems.map((item) => ({
+              id: item.id,
+              title: item.title.trim(),
+            })),
     })
   }
 
@@ -113,6 +155,45 @@ export function HabitForm({
 
   return (
     <form className="space-y-5" onSubmit={handleSubmit(handleValidSubmit)}>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Type</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {[
+            { label: "Habit", value: "habit" },
+            { label: "Morning routine", value: "morning" },
+            { label: "Night routine", value: "night" },
+          ].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              disabled={isSubmitting}
+              aria-pressed={selectedRoutineType === option.value}
+              onClick={() => {
+                setValue(
+                  "routineType",
+                  option.value as HabitFormValues["routineType"],
+                  {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  },
+                )
+                if (option.value !== "habit" && fields.length === 0) {
+                  append({ title: "" })
+                }
+              }}
+              className={cn(
+                "rounded-md border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                selectedRoutineType === option.value
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-input hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <div className="space-y-2">
         <Label htmlFor="habit-title">Title</Label>
         <Input
@@ -126,6 +207,59 @@ export function HabitForm({
           <p className="text-sm text-destructive">{errors.title.message}</p>
         ) : null}
       </div>
+
+      {selectedRoutineType !== "habit" ? (
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium">Routine habits</legend>
+          <div className="space-y-2">
+            {fields.map((field, index) => (
+              <div key={field.id} className="flex items-start gap-2">
+                <div className="flex-1 space-y-1">
+                  <Input
+                    disabled={isSubmitting}
+                    placeholder={
+                      selectedRoutineType === "morning"
+                        ? "Brush teeth"
+                        : "Prepare for tomorrow"
+                    }
+                    aria-invalid={Boolean(errors.routineItems?.[index]?.title)}
+                    {...register(`routineItems.${index}.title`)}
+                  />
+                  {errors.routineItems?.[index]?.title ? (
+                    <p className="text-sm text-destructive">
+                      {errors.routineItems[index]?.title?.message}
+                    </p>
+                  ) : null}
+                </div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  disabled={isSubmitting || fields.length === 1}
+                  aria-label="Remove routine habit"
+                  onClick={() => remove(index)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+          {typeof errors.routineItems?.message === "string" ? (
+            <p className="text-sm text-destructive">
+              {errors.routineItems.message}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={isSubmitting}
+            onClick={() => append({ title: "" })}
+          >
+            <Plus className="h-4 w-4" />
+            Add routine habit
+          </Button>
+        </fieldset>
+      ) : null}
 
       <div className="space-y-2">
         <Label htmlFor="habit-description">Description</Label>

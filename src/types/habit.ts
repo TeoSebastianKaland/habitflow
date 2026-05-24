@@ -1,9 +1,13 @@
 export type HabitFrequency = "daily" | "weekly"
 export type HabitScheduleDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
+export type RoutineType = "morning" | "night"
 
 export type Habit = {
   id: string
   userId: string
+  parentHabitId: string | null
+  routineType: RoutineType | null
+  position: number
   title: string
   description: string | null
   icon: string | null

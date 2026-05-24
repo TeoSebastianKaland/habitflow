@@ -13,6 +13,9 @@ export type Database = {
         Row: {
           id: string
           user_id: string
+          parent_habit_id: string | null
+          routine_type: "morning" | "night" | null
+          position: number
           title: string
           description: string | null
           color: string | null
@@ -26,6 +29,9 @@ export type Database = {
         Insert: {
           id?: string
           user_id: string
+          parent_habit_id?: string | null
+          routine_type?: "morning" | "night" | null
+          position?: number
           title: string
           description?: string | null
           color?: string | null
@@ -39,6 +45,9 @@ export type Database = {
         Update: {
           id?: string
           user_id?: string
+          parent_habit_id?: string | null
+          routine_type?: "morning" | "night" | null
+          position?: number
           title?: string
           description?: string | null
           color?: string | null
@@ -55,6 +64,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "habits_parent_habit_id_fkey"
+            columns: ["parent_habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
             referencedColumns: ["id"]
           },
         ]
@@ -96,6 +112,7 @@ export type Database = {
     Functions: Record<string, never>
     Enums: {
       habit_frequency: "daily" | "weekly"
+      routine_type: "morning" | "night"
     }
     CompositeTypes: Record<string, never>
   }

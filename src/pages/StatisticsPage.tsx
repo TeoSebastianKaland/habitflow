@@ -5,6 +5,7 @@ import {
   useHabitCompletionHistory,
   useHabits,
 } from "@/features/habits/hooks/useHabits"
+import { getTopLevelHabits } from "@/features/habits/routines"
 import { calculateHabitStreaks } from "@/features/habits/streaks"
 import { CompletionSummaryList } from "@/features/statistics/components/CompletionSummaryList"
 import { HabitConsistencyList } from "@/features/statistics/components/HabitConsistencyList"
@@ -20,7 +21,8 @@ export function StatisticsPage() {
   const habitsQuery = useHabits()
   const completionHistoryQuery = useHabitCompletionHistory()
   const habits = habitsQuery.isError ? [] : (habitsQuery.data ?? [])
-  const activeHabits = habits.filter((habit) => !habit.archived)
+  const topLevelHabits = getTopLevelHabits(habits)
+  const activeHabits = topLevelHabits.filter((habit) => !habit.archived)
   const completions = completionHistoryQuery.isError
     ? []
     : (completionHistoryQuery.data ?? [])
@@ -31,20 +33,25 @@ export function StatisticsPage() {
   const completionSummaries = [
     buildCompletionSummary(
       "Weekly completion",
-      habits,
+      topLevelHabits,
       completions,
       7,
       todayKey,
     ),
     buildCompletionSummary(
       "Monthly completion",
-      habits,
+      topLevelHabits,
       completions,
       30,
       todayKey,
     ),
   ]
-  const consistency = buildHabitConsistency(habits, completions, 30, todayKey)
+  const consistency = buildHabitConsistency(
+    topLevelHabits,
+    completions,
+    30,
+    todayKey,
+  )
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8">
