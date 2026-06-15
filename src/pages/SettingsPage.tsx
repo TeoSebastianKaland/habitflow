@@ -84,18 +84,20 @@ export function SettingsPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-normal">Settings</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage your account and display preferences.
+      <div>
+        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+          Preferences
         </p>
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">
+          Settings
+        </h1>
       </div>
 
       <div className="mt-6 space-y-4">
         <Card className="p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-normal">Account</h2>
+              <h2 className="font-display text-lg font-semibold tracking-tight">Account</h2>
               <p className="text-sm text-muted-foreground">{email}</p>
             </div>
             <Button
@@ -117,7 +119,7 @@ export function SettingsPage() {
         <Card className="p-5 sm:p-6">
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-normal">Theme</h2>
+              <h2 className="font-display text-lg font-semibold tracking-tight">Theme</h2>
               <p className="text-sm text-muted-foreground">
                 Choose how HabitFlow appears on this device.
               </p>
@@ -168,7 +170,7 @@ export function SettingsPage() {
         <Card className="p-5 sm:p-6">
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold tracking-normal">
+              <h2 className="font-display text-lg font-semibold tracking-tight">
                 Password
               </h2>
               <p className="text-sm text-muted-foreground">
