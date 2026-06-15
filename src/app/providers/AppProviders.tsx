@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { MotionConfig } from "framer-motion"
 import { type ReactNode, useState } from "react"
 import { Toaster } from "sonner"
 import { ThemeProvider } from "@/app/providers/ThemeProvider"
@@ -24,14 +25,19 @@ export function AppProviders({ children }: AppProvidersProps) {
 
   return (
     <ThemeProvider>
-      <SupabaseErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            {children}
-            <Toaster position="bottom-right" richColors />
-          </AuthProvider>
-        </QueryClientProvider>
-      </SupabaseErrorBoundary>
+      {/* reducedMotion="user" disables transform/layout animation when the OS
+          asks, while keeping opacity/colour confirmations — our reduced
+          variant for every non-essential animation. */}
+      <MotionConfig reducedMotion="user">
+        <SupabaseErrorBoundary>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              {children}
+              <Toaster position="bottom-right" richColors />
+            </AuthProvider>
+          </QueryClientProvider>
+        </SupabaseErrorBoundary>
+      </MotionConfig>
     </ThemeProvider>
   )
 }

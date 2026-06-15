@@ -271,3 +271,18 @@ export async function undoHabitCompletion(
 
   if (error) throw error
 }
+
+/**
+ * All-time count of the user's completions (RLS-scoped), used to derive XP.
+ * Head request — returns the count only, no rows.
+ */
+export async function countHabitCompletions() {
+  const client = requireSupabase()
+  const { count, error } = await client
+    .from("habit_completions")
+    .select("*", { count: "exact", head: true })
+
+  if (error) throw error
+
+  return count ?? 0
+}

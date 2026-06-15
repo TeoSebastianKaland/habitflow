@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
   completeHabit,
+  countHabitCompletions,
   createHabit,
   deleteHabit,
   listHabitCompletionHistory,
@@ -22,6 +23,9 @@ export const habitCompletionsQueryKey = (completedOn: string) =>
   ["habit-completions", completedOn] as const
 export const habitCompletionHistoryQueryKey = [
   "habit-completion-history",
+] as const
+export const habitCompletionCountQueryKey = [
+  "habit-completion-count",
 ] as const
 
 type HabitsSnapshot = {
@@ -54,6 +58,14 @@ export function useHabitCompletionHistory(sinceDays = 90) {
       const since = getTodayKey(subDays(new Date(), sinceDays))
       return listHabitCompletionHistory(since)
     },
+  })
+}
+
+/** All-time completion count, used to derive XP/level. */
+export function useHabitCompletionCount() {
+  return useQuery({
+    queryKey: habitCompletionCountQueryKey,
+    queryFn: countHabitCompletions,
   })
 }
 
@@ -348,6 +360,9 @@ export function useToggleHabitCompletion(completedOn: string) {
       void queryClient.invalidateQueries({ queryKey })
       void queryClient.invalidateQueries({
         queryKey: habitCompletionHistoryQueryKey,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: habitCompletionCountQueryKey,
       })
     },
   })
