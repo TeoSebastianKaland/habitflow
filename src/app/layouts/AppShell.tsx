@@ -1,7 +1,6 @@
 import {
   BarChart3,
   CheckCircle2,
-  Compass,
   ListChecks,
   LogOut,
   Settings,
@@ -24,12 +23,6 @@ const navItems = [
     shortLabel: "Habits",
     href: routes.newHabit,
     icon: ListChecks,
-  },
-  {
-    label: "Choose",
-    shortLabel: "Choose",
-    href: routes.chooseHabits,
-    icon: Compass,
   },
   {
     label: "Statistics",
@@ -111,7 +104,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 px-3 pb-3 pt-2 backdrop-blur md:hidden"
         aria-label="Main"
       >
-        <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
           {navItems.map((item) => (
             <NavLink
               key={item.href}

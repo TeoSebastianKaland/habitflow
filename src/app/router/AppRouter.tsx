@@ -9,11 +9,6 @@ const DashboardPage = lazy(() =>
     default: module.DashboardPage,
   })),
 )
-const ChooseHabitsPage = lazy(() =>
-  import("@/pages/ChooseHabitsPage").then((module) => ({
-    default: module.ChooseHabitsPage,
-  })),
-)
 const HabitDetailsPage = lazy(() =>
   import("@/pages/HabitDetailsPage").then((module) => ({
     default: module.HabitDetailsPage,
@@ -93,10 +88,6 @@ const router = createBrowserRouter([
               {
                 path: "/dashboard",
                 element: withSuspense(<DashboardPage />),
-              },
-              {
-                path: "/habits/choose",
-                element: withSuspense(<ChooseHabitsPage />),
               },
               {
                 path: "/habits/new",
