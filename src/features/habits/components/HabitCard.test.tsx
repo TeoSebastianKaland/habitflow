@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest"
 import { render, screen, fireEvent } from "@testing-library/react"
 import { HabitCard } from "./HabitCard"
+import type { ProtectedStreak } from "@/features/habits/progression"
 import type { Habit } from "@/types/habit"
 
 const mockHabit: Habit = {
@@ -20,9 +21,14 @@ const mockHabit: Habit = {
   parentHabitId: null,
 }
 
-const mockStreak = {
+const mockStreak: ProtectedStreak = {
   current: 5,
-  longest: 10,
+  best: 10,
+  recordToBeat: 10,
+  isRecord: false,
+  deltaToRecord: -5,
+  isAtRisk: false,
+  freezeTokens: 1,
 }
 
 describe("HabitCard", () => {
@@ -34,14 +40,14 @@ describe("HabitCard", () => {
         streak={mockStreak}
         isBusy={false}
         onCompletionToggle={() => {}}
-      />
+      />,
     )
-    
+
     expect(screen.getByText("Test Habit")).toBeInTheDocument()
     expect(screen.getByText("Test Description")).toBeInTheDocument()
   })
 
-  it("renders current streak", () => {
+  it("renders the chase indicator (distance to record)", () => {
     render(
       <HabitCard
         habit={mockHabit}
@@ -49,14 +55,14 @@ describe("HabitCard", () => {
         streak={mockStreak}
         isBusy={false}
         onCompletionToggle={() => {}}
-      />
+      />,
     )
-    
-    expect(screen.getByText("5d")).toBeInTheDocument()
-    expect(screen.getByText("(max 10d)")).toBeInTheDocument()
+
+    expect(screen.getByText("−5d")).toBeInTheDocument()
+    expect(screen.getByText("to record")).toBeInTheDocument()
   })
 
-  it("calls onCompletionToggle when toggle button is clicked", () => {
+  it("calls onCompletionToggle when the completion button is clicked", () => {
     const onToggle = vi.fn()
     render(
       <HabitCard
@@ -65,16 +71,14 @@ describe("HabitCard", () => {
         streak={mockStreak}
         isBusy={false}
         onCompletionToggle={onToggle}
-      />
+      />,
     )
-    
-    const toggleButton = screen.getByLabelText("Mark Test Habit complete")
-    fireEvent.click(toggleButton)
-    
+
+    fireEvent.click(screen.getByLabelText("Mark Test Habit complete"))
     expect(onToggle).toHaveBeenCalledWith(mockHabit, false, ["habit-1"])
   })
 
-  it("shows 'Done' badge when completed", () => {
+  it("exposes an undo action when completed", () => {
     render(
       <HabitCard
         habit={mockHabit}
@@ -82,26 +86,28 @@ describe("HabitCard", () => {
         streak={mockStreak}
         isBusy={false}
         onCompletionToggle={() => {}}
-      />
+      />,
     )
-    
-    expect(screen.getByText("Done")).toBeInTheDocument()
-    expect(screen.getByLabelText("Undo completion for Test Habit")).toBeInTheDocument()
+
+    expect(
+      screen.getByLabelText("Undo completion for Test Habit"),
+    ).toBeInTheDocument()
   })
 
-  it("shows 'Archived' badge and disables toggle when archived", () => {
-    const archivedHabit = { ...mockHabit, archived: true }
+  it("shows 'Archived' and hides the toggle when archived", () => {
     render(
       <HabitCard
-        habit={archivedHabit}
+        habit={{ ...mockHabit, archived: true }}
         isCompleted={false}
         streak={mockStreak}
         isBusy={false}
         onCompletionToggle={() => {}}
-      />
+      />,
     )
-    
+
     expect(screen.getByText("Archived")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /Mark .* complete/ })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: /Mark .* complete/ }),
+    ).not.toBeInTheDocument()
   })
 })

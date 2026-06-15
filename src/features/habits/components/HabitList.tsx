@@ -1,12 +1,15 @@
 import { HabitCard } from "@/features/habits/components/HabitCard"
-import type { HabitStreakMap } from "@/features/habits/streaks"
+import {
+  emptyProtectedStreak,
+  type ProtectedStreakMap,
+} from "@/features/habits/progression"
 import type { Habit } from "@/types/habit"
 
 type HabitListProps = {
   habits: Habit[]
   routineItemsByHabitId?: Record<string, Habit[]>
   completedHabitIds: Set<string>
-  streaks: HabitStreakMap
+  streaks: ProtectedStreakMap
   isBusy: boolean
   onCompletionToggle: (
     habit: Habit,
@@ -43,7 +46,7 @@ export function HabitList({
           routineItems={routineItemsByHabitId[habit.id] ?? []}
           completedHabitIds={completedHabitIds}
           isCompleted={completedHabitIds.has(habit.id)}
-          streak={streaks[habit.id] ?? { current: 0, longest: 0 }}
+          streak={streaks[habit.id] ?? emptyProtectedStreak}
           isBusy={isBusy}
           onCompletionToggle={onCompletionToggle}
         />

@@ -36,7 +36,7 @@ export type ProtectedStreak = {
   freezeTokens: number
 }
 
-const emptyStreak: ProtectedStreak = {
+export const emptyProtectedStreak: ProtectedStreak = {
   current: 0,
   best: 0,
   recordToBeat: 0,
@@ -79,7 +79,7 @@ export function calculateProtectedStreak(
 
   const completedSet = getCompletedPeriods(habit, completions)
   const createdKey = getCreatedDateKey(habit)
-  if (createdKey > todayKey) return emptyStreak
+  if (createdKey > todayKey) return emptyProtectedStreak
 
   let tokens = 0
   let consecutive = 0 // consecutive completed scheduled days (token earning)

@@ -27,40 +27,44 @@ export const habitColors: Array<{
   label: string
   classes: string
   swatch: string
+// Lane colours. Kept as a user choice, but rendered as restrained instrument
+// accents (icon-chip tint only) so the app stays on the graphite system and
+// never drifts into multi-pastel "wellness app" cards. Completion is always
+// cobalt; these only tint the idle habit icon.
 }> = [
   {
     value: "teal",
     label: "Teal",
     classes:
-      "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200",
+      "border-teal-500/25 bg-teal-500/10 text-teal-600 dark:text-teal-300",
     swatch: "bg-teal-500",
   },
   {
     value: "blue",
     label: "Blue",
     classes:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200",
+      "border-blue-500/25 bg-blue-500/10 text-blue-600 dark:text-blue-300",
     swatch: "bg-blue-500",
   },
   {
     value: "rose",
     label: "Rose",
     classes:
-      "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200",
+      "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300",
     swatch: "bg-rose-500",
   },
   {
     value: "amber",
     label: "Amber",
     classes:
-      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200",
+      "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300",
     swatch: "bg-amber-500",
   },
   {
     value: "violet",
     label: "Violet",
     classes:
-      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200",
+      "border-violet-500/25 bg-violet-500/10 text-violet-600 dark:text-violet-300",
     swatch: "bg-violet-500",
   },
 ]

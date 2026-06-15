@@ -16,14 +16,14 @@ import {
   useToggleHabitCompletion,
 } from "@/features/habits/hooks/useHabits"
 import { isHabitScheduledOn } from "@/features/habits/schedule"
-import type { HabitStreakMap } from "@/features/habits/streaks"
+import type { ProtectedStreakMap } from "@/features/habits/progression"
 import type { Habit } from "@/types/habit"
 
 type HabitsPanelProps = {
   completedHabitIds: Set<string>
   completedOn: string
   scheduledOn?: string
-  streaks: HabitStreakMap
+  streaks: ProtectedStreakMap
 }
 
 export function HabitsPanel({
@@ -106,10 +106,15 @@ export function HabitsPanel({
 
   return (
     <section className="mt-6 space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Today's Habits</h2>
-        </div>
+      <div className="flex items-center justify-between border-b border-border pb-2">
+        <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
+          Habits due
+        </h2>
+        {activeHabits.length > 0 ? (
+          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            {activeHabits.length} active
+          </span>
+        ) : null}
       </div>
 
       {actionError && !habitsQuery.isError ? (

@@ -35,7 +35,7 @@ export function TodayCalendar({ todayKey }: TodayCalendarProps) {
   return (
     <section className="mt-3" aria-label="Week overview">
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="grid min-w-[31rem] grid-cols-7 gap-2 rounded-lg border bg-muted/30 p-1.5 sm:min-w-0">
+        <div className="grid min-w-[31rem] grid-cols-7 gap-1.5 sm:min-w-0">
           {calendarDays.map((day) => {
             const isToday = day.dateKey === todayKey
 
@@ -45,16 +45,21 @@ export function TodayCalendar({ todayKey }: TodayCalendarProps) {
                 dateTime={day.dateKey}
                 aria-current={isToday ? "date" : undefined}
                 className={cn(
-                  "flex h-14 flex-col items-center justify-center rounded-md border bg-card text-center shadow-sm transition-colors",
+                  "flex h-14 flex-col items-center justify-center rounded-md border text-center transition-colors",
                   isToday
-                    ? "border-primary bg-primary text-primary-foreground shadow-md"
-                    : "border-border/80 text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                    ? "border-pace bg-pace/10 text-foreground"
+                    : "border-border bg-surface text-muted-foreground hover:border-structure/50 hover:text-foreground",
                 )}
               >
-                <span className="text-[10px] font-semibold uppercase tracking-wider">
+                <span className="font-mono text-[10px] uppercase tracking-label">
                   {day.dayLabel}
                 </span>
-                <span className="mt-0.5 text-lg font-semibold leading-none">
+                <span
+                  className={cn(
+                    "mt-0.5 font-display text-lg font-semibold leading-none tabular-nums",
+                    isToday && "text-pace",
+                  )}
+                >
                   {day.dayNumber}
                 </span>
               </time>
