@@ -45,7 +45,7 @@ export function HabitCard({
   return (
     <Card
       className={cn(
-        "p-4 transition-colors",
+        "p-3 transition-colors",
         isCompleted && !habit.archived ? "border-primary/40 bg-primary/5" : "",
       )}
     >
@@ -53,11 +53,11 @@ export function HabitCard({
         {habit.archived ? (
           <div
             className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-md border",
               color.classes,
             )}
           >
-            <Icon className="h-5 w-5" />
+            <Icon className="h-4.5 w-4.5" />
           </div>
         ) : (
           <button
@@ -73,74 +73,73 @@ export function HabitCard({
               onCompletionToggle(habit, isCompleted, routineToggleIds)
             }
             className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
               isCompleted
                 ? "border-primary bg-primary text-primary-foreground"
                 : color.classes,
             )}
           >
             {isCompleted ? (
-              <Check className="h-5 w-5" />
+              <Check className="h-4 w-4" />
             ) : (
-              <Circle className="h-5 w-5" />
+              <Circle className="h-4 w-4" />
             )}
           </button>
         )}
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3
-                  className={cn(
-                    "break-words text-base font-semibold leading-6",
-                    isCompleted && !habit.archived
-                      ? "text-muted-foreground line-through decoration-primary/60"
-                      : "",
-                  )}
-                >
-                  {habit.title}
-                </h3>
-                <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
-                  {routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <h3
+                className={cn(
+                  "break-words text-sm sm:text-base font-semibold leading-5",
+                  isCompleted && !habit.archived
+                    ? "text-muted-foreground line-through decoration-primary/60"
+                    : "",
+                )}
+              >
+                {habit.title}
+              </h3>
+              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                {routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)}
+              </span>
+              {routineLabel ? (
+                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  {completedRoutineItemCount}/{routineItems.length}
                 </span>
-                {routineLabel ? (
-                  <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                    {completedRoutineItemCount}/{routineItems.length} habits
-                  </span>
-                ) : null}
-                {habit.archived ? (
-                  <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                    Archived
-                  </span>
-                ) : null}
-                {isCompleted && !habit.archived ? (
-                  <span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
-                    Done today
-                  </span>
-                ) : null}
-              </div>
-              {habit.description ? (
-                <p className="break-words text-sm text-muted-foreground">
-                  {habit.description}
-                </p>
+              ) : null}
+              {habit.archived ? (
+                <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  Archived
+                </span>
+              ) : null}
+              {isCompleted && !habit.archived ? (
+                <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  Done
+                </span>
               ) : null}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 rounded-md border border-primary/20 bg-primary/10 px-3 py-2 text-primary">
-              <Flame className="h-4 w-4" aria-hidden="true" />
-              <div className="leading-none">
-                <p className="text-xs font-medium">Streak</p>
-                <p className="mt-1 text-lg font-semibold">{streak.current}</p>
+            {!habit.archived ? (
+              <div className="flex items-center gap-1 text-orange-500 font-medium text-xs sm:text-sm">
+                <Flame className="h-4 w-4 fill-orange-500" aria-hidden="true" />
+                <span>{streak.current}d</span>
+                {streak.longest > 0 ? (
+                  <span className="text-[10px] text-muted-foreground font-normal">
+                    (max {streak.longest}d)
+                  </span>
+                ) : null}
               </div>
-            </div>
+            ) : null}
           </div>
-          <div className="flex flex-wrap gap-2 pt-2 text-xs text-muted-foreground">
-            <span className="rounded-md bg-muted px-2 py-1">
-              Longest: {streak.longest}
-            </span>
-          </div>
+
+          {habit.description ? (
+            <p className="break-words text-xs text-muted-foreground">
+              {habit.description}
+            </p>
+          ) : null}
+
           {routineItems.length > 0 ? (
-            <div className="space-y-2 pt-2">
+            <div className="space-y-1.5 pt-1">
               {routineItems.map((item) => {
                 const isItemCompleted = completedHabitIds.has(item.id)
 
@@ -158,20 +157,20 @@ export function HabitCard({
                     onClick={() =>
                       onCompletionToggle(item, isItemCompleted, [item.id])
                     }
-                    className="flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                    className="flex w-full items-center gap-2 rounded border px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                   >
                     <span
                       className={cn(
-                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border",
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
                         isItemCompleted
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-muted-foreground/40 text-muted-foreground",
                       )}
                     >
                       {isItemCompleted ? (
-                        <Check className="h-3.5 w-3.5" />
+                        <Check className="h-3 w-3" />
                       ) : (
-                        <Circle className="h-3.5 w-3.5" />
+                        <Circle className="h-3 w-3" />
                       )}
                     </span>
                     <span

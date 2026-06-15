@@ -4,7 +4,6 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Sparkles,
   Trash2,
 } from "lucide-react"
 import { useMemo } from "react"
@@ -14,7 +13,7 @@ import { Card } from "@/components/ui/card"
 import { useAuth } from "@/features/auth"
 import { HabitDialog } from "@/features/habits/components/HabitDialog"
 import type { HabitInput } from "@/features/habits/api"
-import { addDays, getTodayKey, parseDateKey } from "@/features/habits/date"
+import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useCreateHabit,
@@ -33,7 +32,6 @@ import {
   getRoutineLabel,
   getTopLevelHabits,
 } from "@/features/habits/routines"
-import { AIHabitBuilder } from "@/features/recommendations"
 import { routes } from "@/lib/constants/routes"
 import { cn } from "@/lib/utils"
 import type { Habit, HabitCompletion } from "@/types/habit"
@@ -284,13 +282,6 @@ export function NewHabitPage() {
   const habits = useMemo(() => habitsQuery.data ?? [], [habitsQuery.data])
   const topLevelHabits = getTopLevelHabits(habits)
   const activeHabits = topLevelHabits.filter((habit) => !habit.archived)
-  const existingTitles = useMemo(() => {
-    return new Set(
-      habits
-        .filter((habit) => !habit.archived)
-        .map((habit) => habit.title.trim().toLowerCase()),
-    )
-  }, [habits])
   const completions = completionHistoryQuery.data ?? []
   const actionError =
     createHabit.error ??
@@ -334,13 +325,6 @@ export function NewHabitPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button asChild type="button" variant="secondary">
-            <Link to={`${routes.chooseHabits}?mode=ai`}>
-              <Sparkles className="h-4 w-4" />
-              AI builder
-            </Link>
-          </Button>
-
           <HabitDialog
             title="Create habit"
             description="Start with a clear habit you can complete quickly."
@@ -360,16 +344,6 @@ export function NewHabitPage() {
         <div className="mt-5 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {getHabitErrorMessage(actionError)}
         </div>
-      ) : null}
-
-      {!isLoading && !isError ? (
-        <section className="mt-6" aria-label="AI habit builder">
-          <AIHabitBuilder
-            existingTitles={existingTitles}
-            isSaving={createHabit.isPending}
-            onCreateHabit={handleCreate}
-          />
-        </section>
       ) : null}
 
       {isLoading ? (

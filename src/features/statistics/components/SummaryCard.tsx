@@ -15,10 +15,10 @@ export function SummaryCard({
   value,
 }: SummaryCardProps) {
   return (
-    <Card className={cn("p-4", className)}>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-2 text-3xl font-semibold">{value}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+    <Card className={cn("p-2.5", className)}>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-xl font-bold">{value}</p>
+      <p className="mt-0.5 text-[10px] text-muted-foreground leading-normal">{detail}</p>
     </Card>
   )
 }

@@ -4,7 +4,10 @@ import {
   getTodayKey,
   getWeekKey,
   parseDateKey,
-} from "@/features/habits/date"
+} from "@/lib/date"
+import {
+  getCompletedPeriods,
+} from "@/features/habits/engine"
 import { isHabitScheduledOn } from "@/features/habits/schedule"
 import type { Habit, HabitCompletion } from "@/types/habit"
 
@@ -20,29 +23,8 @@ const emptyStreak: HabitStreak = {
   longest: 0,
 }
 
-function getCompletedPeriods(habit: Habit, completions: HabitCompletion[]) {
-  const periods = new Set<string>()
-
-  for (const completion of completions) {
-    if (completion.habitId !== habit.id) continue
-    if (
-      habit.frequency !== "weekly" &&
-      !isHabitScheduledOn(habit, completion.completedOn)
-    ) {
-      continue
-    }
-
-    periods.add(
-      habit.frequency === "weekly"
-        ? getWeekKey(parseDateKey(completion.completedOn))
-        : completion.completedOn,
-    )
-  }
-
-  return periods
-}
-
 function getPreviousPeriod(habit: Habit, periodKey: string) {
+
   const periodDate = parseDateKey(periodKey)
 
   if (habit.frequency === "weekly") {

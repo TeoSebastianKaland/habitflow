@@ -1,7 +1,8 @@
+import { useMemo } from "react"
 import { Card } from "@/components/ui/card"
 import { MotivationalQuote, TodayCalendar } from "@/features/dashboard"
 import { HabitsPanel } from "@/features/habits/components/HabitsPanel"
-import { getTodayKey } from "@/features/habits/date"
+import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useHabitCompletionHistory,
@@ -41,49 +42,52 @@ function CompletedTodayCircle({
   completedCount,
   isLoading,
 }: CompletedTodayCircleProps) {
-  const radius = 45
+  const radius = 34
   const circumference = 2 * Math.PI * radius
   const progress =
     activeCount > 0 ? Math.round((completedCount / activeCount) * 100) : 0
   const strokeOffset = circumference - (progress / 100) * circumference
 
   return (
-    <Card className="flex min-h-44 items-center justify-center p-5">
+    <Card className="flex items-center justify-center p-3 sm:p-4">
       {isLoading ? (
-        <div className="h-32 w-32 animate-pulse rounded-full bg-muted" />
+        <div className="h-24 w-24 animate-pulse rounded-full bg-muted" />
       ) : (
         <div
-          className="relative h-32 w-32"
-          role="img"
-          aria-label={`${completedCount} of ${activeCount} habits completed today`}
+          className="relative h-24 w-24"
+          role="progressbar"
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${completedCount} of ${activeCount} habits completed today, ${progress}% total progress`}
         >
-          <svg className="h-32 w-32 -rotate-90" viewBox="0 0 120 120">
+          <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
             <circle
               className="stroke-muted"
-              cx="60"
-              cy="60"
+              cx="48"
+              cy="48"
               r={radius}
               fill="none"
-              strokeWidth="10"
+              strokeWidth="7"
             />
             <circle
               className="stroke-primary transition-all duration-500 ease-out"
-              cx="60"
-              cy="60"
+              cx="48"
+              cy="48"
               r={radius}
               fill="none"
               strokeLinecap="round"
-              strokeWidth="10"
+              strokeWidth="7"
               strokeDasharray={circumference}
               strokeDashoffset={strokeOffset}
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <p className="text-2xl font-semibold leading-none">
+            <p className="text-xl font-semibold leading-none">
               {completedCount}/{activeCount}
             </p>
-            <p className="mt-1 text-xs font-medium text-muted-foreground">
-              Completed
+            <p className="mt-0.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+              Done
             </p>
           </div>
         </div>
@@ -93,45 +97,65 @@ function CompletedTodayCircle({
 }
 
 export function DashboardPage() {
-  const todayKey = getTodayKey()
-  const timeGreeting = getTimeGreeting()
+  const todayKey = useMemo(() => getTodayKey(), [])
+  const timeGreeting = useMemo(() => getTimeGreeting(), [])
   const habitsQuery = useHabits()
   const completionsQuery = useHabitCompletions(todayKey)
   const completionHistoryQuery = useHabitCompletionHistory()
+
   const isLoading =
     habitsQuery.isLoading ||
     completionsQuery.isLoading ||
     completionHistoryQuery.isLoading
-  const habits = habitsQuery.isError ? [] : (habitsQuery.data ?? [])
-  const activeHabits = getTopLevelHabits(habits).filter(
-    (habit) => !habit.archived,
+
+  const habits = useMemo(
+    () => (habitsQuery.isError ? [] : (habitsQuery.data ?? [])),
+    [habitsQuery.data, habitsQuery.isError],
   )
-  const habitsDueToday = activeHabits.filter((habit) =>
-    isHabitScheduledOn(habit, todayKey),
-  )
+
+  const habitsDueToday = useMemo(() => {
+    const activeHabits = getTopLevelHabits(habits).filter(
+      (habit) => !habit.archived,
+    )
+    return activeHabits.filter((habit) => isHabitScheduledOn(habit, todayKey))
+  }, [habits, todayKey])
+
   const activeCount = habitsDueToday.length
-  const completedHabitIds = new Set(
-    completionsQuery.isError
-      ? []
-      : (completionsQuery.data ?? []).map((completion) => completion.habitId),
+
+  const completedHabitIds = useMemo(
+    () =>
+      new Set(
+        completionsQuery.isError
+          ? []
+          : (completionsQuery.data ?? []).map(
+              (completion) => completion.habitId,
+            ),
+      ),
+    [completionsQuery.data, completionsQuery.isError],
   )
-  const completedCount = habitsDueToday.filter((habit) =>
-    completedHabitIds.has(habit.id),
-  ).length
-  const completionHistory = completionHistoryQuery.isError
-    ? []
-    : (completionHistoryQuery.data ?? [])
-  const streaks = calculateHabitStreaks(habits, completionHistory, todayKey)
+
+  const completedCount = useMemo(
+    () =>
+      habitsDueToday.filter((habit) => completedHabitIds.has(habit.id)).length,
+    [habitsDueToday, completedHabitIds],
+  )
+
+  const streaks = useMemo(() => {
+    const history = completionHistoryQuery.isError
+      ? []
+      : (completionHistoryQuery.data ?? [])
+    return calculateHabitStreaks(habits, history, todayKey)
+  }, [habits, completionHistoryQuery.data, completionHistoryQuery.isError, todayKey])
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-5 sm:py-7">
+    <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-4 sm:py-5">
       <h1 className="sr-only">Dashboard</h1>
 
-      <p className="text-2xl font-semibold tracking-normal text-primary">
+      <p className="text-xl font-semibold tracking-normal text-primary">
         {timeGreeting}
       </p>
 
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_9.5rem] gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <MotivationalQuote />
         <CompletedTodayCircle
           activeCount={activeCount}

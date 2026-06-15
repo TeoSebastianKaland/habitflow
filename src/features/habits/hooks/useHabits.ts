@@ -1,4 +1,6 @@
+import { subDays } from "date-fns"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 import {
   completeHabit,
   createHabit,
@@ -11,6 +13,8 @@ import {
   updateHabit,
   type HabitInput,
 } from "@/features/habits/api"
+import { getTodayKey } from "@/lib/date"
+import { getHabitErrorMessage } from "@/features/habits/errors"
 import type { Habit, HabitCompletion } from "@/types/habit"
 
 export const habitsQueryKey = ["habits"] as const
@@ -43,10 +47,13 @@ export function useHabitCompletions(completedOn: string) {
   })
 }
 
-export function useHabitCompletionHistory() {
+export function useHabitCompletionHistory(sinceDays = 90) {
   return useQuery({
-    queryKey: habitCompletionHistoryQueryKey,
-    queryFn: listHabitCompletionHistory,
+    queryKey: [...habitCompletionHistoryQueryKey, sinceDays] as const,
+    queryFn: () => {
+      const since = getTodayKey(subDays(new Date(), sinceDays))
+      return listHabitCompletionHistory(since)
+    },
   })
 }
 
@@ -87,8 +94,12 @@ export function useCreateHabit(userId: string | undefined) {
 
       return { previousHabits }
     },
-    onError: (_error, _input, context) => {
+    onSuccess: (data) => {
+      toast.success(`Habit "${data.title}" created.`)
+    },
+    onError: (error, _input, context) => {
       queryClient.setQueryData(habitsQueryKey, context?.previousHabits ?? [])
+      toast.error(getHabitErrorMessage(error))
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: habitsQueryKey })
@@ -127,8 +138,12 @@ export function useUpdateHabit() {
 
       return { previousHabits }
     },
-    onError: (_error, _input, context) => {
+    onSuccess: (data) => {
+      toast.success(`Habit "${data.title}" updated.`)
+    },
+    onError: (error, _input, context) => {
       queryClient.setQueryData(habitsQueryKey, context?.previousHabits ?? [])
+      toast.error(getHabitErrorMessage(error))
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: habitsQueryKey })
@@ -166,8 +181,16 @@ export function useArchiveHabit() {
 
       return { previousHabits }
     },
-    onError: (_error, _input, context) => {
+    onSuccess: (data) => {
+      toast.success(
+        data.archived
+          ? `Habit "${data.title}" archived.`
+          : `Habit "${data.title}" unarchived.`,
+      )
+    },
+    onError: (error, _input, context) => {
       queryClient.setQueryData(habitsQueryKey, context?.previousHabits ?? [])
+      toast.error(getHabitErrorMessage(error))
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: habitsQueryKey })
@@ -192,8 +215,12 @@ export function useDeleteHabit() {
 
       return { previousHabits }
     },
-    onError: (_error, _habitId, context) => {
+    onSuccess: () => {
+      toast.success("Habit deleted.")
+    },
+    onError: (error, _habitId, context) => {
       queryClient.setQueryData(habitsQueryKey, context?.previousHabits ?? [])
+      toast.error(getHabitErrorMessage(error))
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: habitsQueryKey })
@@ -309,12 +336,13 @@ export function useToggleHabitCompletion(completedOn: string) {
 
       return { previousCompletions, previousHistory }
     },
-    onError: (_error, _input, context) => {
+    onError: (error, _input, context) => {
       queryClient.setQueryData(queryKey, context?.previousCompletions ?? [])
       queryClient.setQueryData(
         habitCompletionHistoryQueryKey,
         context?.previousHistory ?? [],
       )
+      toast.error(getHabitErrorMessage(error))
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey })

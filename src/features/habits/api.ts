@@ -109,6 +109,7 @@ export async function createHabit(userId: string, input: HabitInput) {
         frequency: input.frequency,
         schedule_days: input.scheduleDays,
         position: index,
+        archived: false,
       })),
     )
 
@@ -138,63 +139,43 @@ export async function updateHabit(habitId: string, input: HabitInput) {
   if (error) throw error
 
   if (input.routineType) {
-    const existingItems = input.routineItems.filter((item) => item.id)
-    const existingItemIds = existingItems.map((item) => item.id as string)
-    const newItems = input.routineItems.filter((item) => !item.id)
+    const existingItemIds = input.routineItems
+      .map((item) => item.id)
+      .filter((id): id is string => Boolean(id))
+
+    // 1. Delete removed routine items
+    const deleteQuery = client
+      .from("habits")
+      .delete()
+      .eq("parent_habit_id", habitId)
 
     if (existingItemIds.length > 0) {
-      const { error: deleteRemovedError } = await client
-        .from("habits")
-        .delete()
-        .eq("parent_habit_id", habitId)
-        .not("id", "in", `(${existingItemIds.join(",")})`)
-
-      if (deleteRemovedError) throw deleteRemovedError
-    } else {
-      const { error: deleteAllError } = await client
-        .from("habits")
-        .delete()
-        .eq("parent_habit_id", habitId)
-
-      if (deleteAllError) throw deleteAllError
+      void deleteQuery.not("id", "in", `(${existingItemIds.join(",")})`)
     }
 
-    for (const [index, item] of existingItems.entries()) {
-      const { error: updateItemError } = await client
-        .from("habits")
-        .update({
-          title: item.title,
-          icon: input.icon,
-          color: input.color,
-          frequency: input.frequency,
-          schedule_days: input.scheduleDays,
-          archived: false,
-          position: index,
-        })
-        .eq("id", item.id as string)
-        .eq("parent_habit_id", habitId)
+    const { error: deleteError } = await deleteQuery
+    if (deleteError) throw deleteError
 
-      if (updateItemError) throw updateItemError
-    }
+    // 2. Upsert existing and new routine items
+    const { error: upsertError } = await client.from("habits").upsert(
+      input.routineItems.map((item, index) => ({
+        id: item.id,
+        user_id: data.user_id,
+        parent_habit_id: habitId,
+        title: item.title,
+        description: null,
+        icon: input.icon,
+        color: input.color,
+        frequency: input.frequency,
+        schedule_days: input.scheduleDays,
+        position: index,
+        archived: false,
+      })),
+    )
 
-    if (newItems.length > 0) {
-      const { error: createItemsError } = await client.from("habits").insert(
-        newItems.map((item, index) => ({
-          user_id: data.user_id,
-          parent_habit_id: habitId,
-          title: item.title,
-          description: null,
-          icon: input.icon,
-          color: input.color,
-          frequency: input.frequency,
-          schedule_days: input.scheduleDays,
-          position: existingItems.length + index,
-        })),
-      )
-
-      if (createItemsError) throw createItemsError
-    }
+    if (upsertError) throw upsertError
   } else {
+    // If routine type removed, delete all child habits
     const { error: deleteRoutineItemsError } = await client
       .from("habits")
       .delete()
@@ -239,12 +220,18 @@ export async function listHabitCompletions(completedOn: string) {
   return data.map(mapHabitCompletion)
 }
 
-export async function listHabitCompletionHistory() {
+export async function listHabitCompletionHistory(since?: string) {
   const client = requireSupabase()
-  const { data, error } = await client
+  let query = client
     .from("habit_completions")
     .select("*")
     .order("completed_on", { ascending: true })
+
+  if (since) {
+    query = query.gte("completed_on", since)
+  }
+
+  const { data, error } = await query
 
   if (error) throw error
 

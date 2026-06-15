@@ -1,4 +1,4 @@
-import { parseDateKey } from "@/features/habits/date"
+import { parseDateKey } from "@/lib/date"
 import type { Habit, HabitScheduleDay } from "@/types/habit"
 
 export const weekDays: Array<{

@@ -23,8 +23,8 @@
 
 ## Supabase Setup
 
-- [ ] Create Supabase project
-- [ ] Configure authentication
+- [x] Create Supabase project
+- [x] Configure authentication
 - [x] Setup database schema
 - [x] Create habits table
 - [x] Create habit_completions table
@@ -40,7 +40,7 @@
 - [x] Sign up page
 - [x] Login page
 - [x] Logout functionality
-- [ ] Password recovery
+- [x] Password recovery
 - [x] Protected routes
 - [x] Session persistence
 
@@ -83,9 +83,9 @@
 
 ## Statistics Features
 
-- [ ] Weekly statistics
-- [ ] Monthly statistics
-- [ ] Habit consistency charts
+- [x] Weekly statistics
+- [x] Monthly statistics
+- [x] Habit consistency charts
 - [x] Longest streak tracking
 - [ ] Completion trends
 
@@ -120,7 +120,7 @@
 ## Performance
 
 - [ ] Optimize rerenders
-- [ ] Lazy load pages
+- [x] Lazy load pages
 - [ ] Improve Lighthouse score
 - [ ] Optimize bundle size
 
@@ -129,7 +129,7 @@
 ## Quality
 
 - [ ] Add form validation
-- [ ] Improve error handling
+- [x] Improve error handling
 - [ ] Add empty states
 - [ ] Add skeleton loaders
 - [ ] Accessibility improvements
@@ -148,6 +148,22 @@
 - [ ] Widgets
 - [ ] Apple Health integration
 - [ ] Google Fit integration
+
+---
+
+# Phase 11 - Codebase Health
+
+## Cleanup & Consolidation
+
+- [x] Delete redundant files (`habit_tracker.py`, `.gitkeep`)
+- [x] Consolidate date utilities to `src/lib/date.ts`
+- [x] Add feature-level `README.md` documentation
+
+## Technical Quality
+
+- [x] Implement Supabase resilience (Error Boundary)
+- [x] Implement route-level lazy loading
+- [x] Add component tests (`HabitCard`, `HabitForm`)
 
 ---
 

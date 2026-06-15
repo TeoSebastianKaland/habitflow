@@ -5,7 +5,7 @@ import {
   getTodayKey,
   getWeekKey,
   parseDateKey,
-} from "@/features/habits/date"
+} from "@/lib/date"
 import { isHabitScheduledOn } from "@/features/habits/schedule"
 import { cn } from "@/lib/utils"
 import type { Habit } from "@/types/habit"

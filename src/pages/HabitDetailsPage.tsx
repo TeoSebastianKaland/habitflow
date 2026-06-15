@@ -7,12 +7,12 @@ import {
   Trash2,
 } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { HabitDialog } from "@/features/habits/components/HabitDialog"
 import type { HabitInput } from "@/features/habits/api"
-import { addDays, getTodayKey, parseDateKey } from "@/features/habits/date"
+import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useDeleteHabit,
@@ -190,14 +190,93 @@ export function HabitDetailsPage() {
   const completionHistoryQuery = useHabitCompletionHistory()
   const updateHabit = useUpdateHabit()
   const deleteHabit = useDeleteHabit()
-  const habits = habitsQuery.isError ? [] : (habitsQuery.data ?? [])
+  const habits = useMemo(
+    () => (habitsQuery.isError ? [] : (habitsQuery.data ?? [])),
+    [habitsQuery.isError, habitsQuery.data],
+  )
+  const completions = useMemo(
+    () =>
+      completionHistoryQuery.isError
+        ? []
+        : (completionHistoryQuery.data ?? []),
+    [completionHistoryQuery.isError, completionHistoryQuery.data],
+  )
   const habit = habits.find((item) => item.id === id)
-  const completions = completionHistoryQuery.isError
-    ? []
-    : (completionHistoryQuery.data ?? [])
+  const habitId = habit?.id
   const isLoading = habitsQuery.isLoading || completionHistoryQuery.isLoading
   const queryError = habitsQuery.error ?? completionHistoryQuery.error
   const isMutating = updateHabit.isPending || deleteHabit.isPending
+
+  const accent = useMemo(
+    () => getHabitAccent(habit?.color ?? null),
+    [habit?.color],
+  )
+  const routineItems = useMemo(
+    () => (habitId ? getRoutineItems(habits, habitId) : []),
+    [habits, habitId],
+  )
+  const routineLabel = useMemo(
+    () => (habit ? getRoutineLabel(habit) : null),
+    [habit],
+  )
+  const habitCompletions = useMemo(
+    () =>
+      habitId
+        ? completions.filter((completion) => completion.habitId === habitId)
+        : [],
+    [completions, habitId],
+  )
+  const completionKeys = useMemo(
+    () => (habit ? getCompletedKeys(habit, completions) : new Set<string>()),
+    [habit, completions],
+  )
+  const monthGrid = useMemo(() => getMonthGrid(visibleMonth), [visibleMonth])
+
+  const { monthRate, streak, rollingRates } = useMemo(() => {
+    const emptyRate = { completed: 0, expected: 0, percentage: 0 }
+
+    if (!habit) {
+      return {
+        monthRate: emptyRate,
+        streak: { current: 0, longest: 0 },
+        rollingRates: [
+          { label: "7 Days", rate: emptyRate },
+          { label: "30 Days", rate: emptyRate },
+          { label: "90 Days", rate: emptyRate },
+        ],
+      }
+    }
+
+    const firstMonthKey = getTodayKey(
+      new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1),
+    )
+    const lastMonthKey = getTodayKey(
+      new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0),
+    )
+    const mRate = buildHabitRate(
+      habit,
+      completionKeys,
+      firstMonthKey,
+      lastMonthKey > todayKey ? todayKey : lastMonthKey,
+    )
+    const s = calculateHabitStreak(habit, habitCompletions, todayKey)
+    const rRates = [
+      {
+        label: "7 Days",
+        rate: getRollingRate(habit, completionKeys, 7, todayKey),
+      },
+      {
+        label: "30 Days",
+        rate: getRollingRate(habit, completionKeys, 30, todayKey),
+      },
+      {
+        label: "90 Days",
+        rate: getRollingRate(habit, completionKeys, 90, todayKey),
+      },
+    ]
+
+    return { monthRate: mRate, streak: s, rollingRates: rRates }
+  }, [habit, completionKeys, visibleMonth, todayKey, habitCompletions])
 
   async function handleUpdate(selectedHabit: Habit, input: HabitInput) {
     setActionError(null)
@@ -283,42 +362,6 @@ export function HabitDetailsPage() {
       </main>
     )
   }
-
-  const accent = getHabitAccent(habit.color)
-  const routineItems = getRoutineItems(habits, habit.id)
-  const routineLabel = getRoutineLabel(habit)
-  const habitCompletions = completions.filter(
-    (completion) => completion.habitId === habit.id,
-  )
-  const completionKeys = getCompletedKeys(habit, completions)
-  const monthGrid = getMonthGrid(visibleMonth)
-  const firstMonthKey = getTodayKey(
-    new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1),
-  )
-  const lastMonthKey = getTodayKey(
-    new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0),
-  )
-  const monthRate = buildHabitRate(
-    habit,
-    completionKeys,
-    firstMonthKey,
-    lastMonthKey > todayKey ? todayKey : lastMonthKey,
-  )
-  const streak = calculateHabitStreak(habit, habitCompletions, todayKey)
-  const rollingRates = [
-    {
-      label: "7 Days",
-      rate: getRollingRate(habit, completionKeys, 7, todayKey),
-    },
-    {
-      label: "30 Days",
-      rate: getRollingRate(habit, completionKeys, 30, todayKey),
-    },
-    {
-      label: "90 Days",
-      rate: getRollingRate(habit, completionKeys, 90, todayKey),
-    },
-  ]
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6 sm:py-8">

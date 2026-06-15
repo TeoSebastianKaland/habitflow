@@ -25,21 +25,21 @@ export function MotivationalQuote() {
   const [quote] = useState(getRandomQuote)
 
   return (
-    <Card className="min-h-24 border-primary/20 bg-card p-4 sm:min-h-28 sm:p-5">
-      <div className="flex items-start justify-between gap-4">
+    <Card className="border-primary/20 bg-card p-3 sm:p-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-base font-semibold text-primary sm:text-lg">
+          <p className="text-xs font-semibold text-primary sm:text-sm">
             Daily motivation
           </p>
-          <blockquote className="mt-2 text-base font-semibold leading-snug tracking-normal sm:mt-3 sm:text-xl">
-            {quote}
+          <blockquote className="mt-1 text-sm font-semibold leading-snug tracking-normal sm:mt-1.5 sm:text-base">
+            "{quote}"
           </blockquote>
         </div>
         <div
-          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary sm:flex"
+          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary sm:flex"
           aria-hidden="true"
         >
-          <Sparkles className="h-5 w-5" />
+          <Sparkles className="h-4 w-4" />
         </div>
       </div>
     </Card>

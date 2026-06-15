@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { type ReactNode, useState } from "react"
+import { Toaster } from "sonner"
 import { ThemeProvider } from "@/app/providers/ThemeProvider"
+import { SupabaseErrorBoundary } from "@/components/ui/supabase-error-boundary"
 import { AuthProvider } from "@/features/auth"
 
 type AppProvidersProps = {
@@ -22,9 +24,14 @@ export function AppProviders({ children }: AppProvidersProps) {
 
   return (
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
-      </QueryClientProvider>
+      <SupabaseErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            {children}
+            <Toaster position="bottom-right" richColors />
+          </AuthProvider>
+        </QueryClientProvider>
+      </SupabaseErrorBoundary>
     </ThemeProvider>
   )
 }

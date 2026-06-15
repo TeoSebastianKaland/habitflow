@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { HabitList } from "@/features/habits/components/HabitList"
+import { HabitListSkeleton } from "@/features/habits/components/HabitSkeleton"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   getRoutineItems,
@@ -104,13 +105,10 @@ export function HabitsPanel({
   }
 
   return (
-    <section className="mt-8 space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="mt-6 space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2">
         <div>
-          <h2 className="text-xl font-semibold">Habits</h2>
-          <p className="text-sm text-muted-foreground">
-            Create and manage the routines you want to keep close.
-          </p>
+          <h2 className="text-lg font-semibold tracking-tight">Today's Habits</h2>
         </div>
       </div>
 
@@ -120,13 +118,7 @@ export function HabitsPanel({
         </div>
       ) : null}
 
-      {habitsQuery.isLoading ? (
-        <div className="grid gap-3">
-          {[0, 1, 2].map((item) => (
-            <Card key={item} className="h-28 animate-pulse bg-muted" />
-          ))}
-        </div>
-      ) : null}
+      {habitsQuery.isLoading ? <HabitListSkeleton /> : null}
 
       {habitsQuery.isError ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6">

@@ -1,5 +1,6 @@
+import { useMemo } from "react"
 import { Card } from "@/components/ui/card"
-import { getTodayKey } from "@/features/habits/date"
+import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useHabitCompletionHistory,
@@ -7,67 +8,102 @@ import {
 } from "@/features/habits/hooks/useHabits"
 import { getTopLevelHabits } from "@/features/habits/routines"
 import { calculateHabitStreaks } from "@/features/habits/streaks"
-import { CompletionSummaryList } from "@/features/statistics/components/CompletionSummaryList"
-import { HabitConsistencyList } from "@/features/statistics/components/HabitConsistencyList"
+import { CompletionHeatmap } from "@/features/statistics/components/CompletionHeatmap"
+import { HabitSpotlightList } from "@/features/statistics/components/HabitSpotlightList"
+import { StatsHeroPanel } from "@/features/statistics/components/StatsHeroPanel"
 import { SummaryCard } from "@/features/statistics/components/SummaryCard"
+import { WeekdayRhythmChart } from "@/features/statistics/components/WeekdayRhythmChart"
 import {
+  buildCompletionHeatmap,
   buildCompletionSummary,
-  buildHabitConsistency,
+  buildDailyTrend,
+  buildHabitInsights,
   buildStreakOverview,
+  buildWeekdayRhythm,
 } from "@/features/statistics"
 
 export function StatisticsPage() {
-  const todayKey = getTodayKey()
+  const todayKey = useMemo(() => getTodayKey(), [])
   const habitsQuery = useHabits()
   const completionHistoryQuery = useHabitCompletionHistory()
-  const habits = habitsQuery.isError ? [] : (habitsQuery.data ?? [])
-  const topLevelHabits = getTopLevelHabits(habits)
-  const activeHabits = topLevelHabits.filter((habit) => !habit.archived)
-  const completions = completionHistoryQuery.isError
-    ? []
-    : (completionHistoryQuery.data ?? [])
+
   const isLoading = habitsQuery.isLoading || completionHistoryQuery.isLoading
   const error = habitsQuery.error ?? completionHistoryQuery.error
-  const streaks = calculateHabitStreaks(activeHabits, completions, todayKey)
-  const streakOverview = buildStreakOverview(streaks)
-  const completionSummaries = [
-    buildCompletionSummary(
-      "Weekly completion",
-      topLevelHabits,
-      completions,
-      7,
-      todayKey,
-    ),
-    buildCompletionSummary(
-      "Monthly completion",
-      topLevelHabits,
-      completions,
-      30,
-      todayKey,
-    ),
-  ]
-  const consistency = buildHabitConsistency(
-    topLevelHabits,
-    completions,
-    30,
-    todayKey,
+
+  const habits = useMemo(
+    () => (habitsQuery.isError ? [] : (habitsQuery.data ?? [])),
+    [habitsQuery.data, habitsQuery.isError],
+  )
+
+  const activeHabits = useMemo(() => {
+    const topLevelHabits = getTopLevelHabits(habits)
+    return topLevelHabits.filter((habit) => !habit.archived)
+  }, [habits])
+
+  const completions = useMemo(
+    () => (completionHistoryQuery.isError ? [] : (completionHistoryQuery.data ?? [])),
+    [completionHistoryQuery.data, completionHistoryQuery.isError],
+  )
+
+  const streaks = useMemo(
+    () => calculateHabitStreaks(activeHabits, completions, todayKey),
+    [activeHabits, completions, todayKey],
+  )
+
+  const streakOverview = useMemo(() => buildStreakOverview(streaks), [streaks])
+
+  const weeklySummary = useMemo(
+    () => buildCompletionSummary("Weekly completion", activeHabits, completions, 7, todayKey),
+    [activeHabits, completions, todayKey],
+  )
+
+  const monthlySummary = useMemo(
+    () => buildCompletionSummary("Monthly completion", activeHabits, completions, 30, todayKey),
+    [activeHabits, completions, todayKey],
+  )
+
+  const trend = useMemo(
+    () => buildDailyTrend(activeHabits, completions, 30, todayKey),
+    [activeHabits, completions, todayKey],
+  )
+
+  const heatmap = useMemo(
+    () => buildCompletionHeatmap(activeHabits, completions, 30, todayKey),
+    [activeHabits, completions, todayKey],
+  )
+
+  const weekdayRhythm = useMemo(
+    () => buildWeekdayRhythm(activeHabits, completions, 30, todayKey),
+    [activeHabits, completions, todayKey],
+  )
+
+  const habitInsights = useMemo(
+    () => buildHabitInsights(activeHabits, completions, streaks, 30, todayKey),
+    [activeHabits, completions, streaks, todayKey],
   )
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-primary">Progress</p>
-        <h1 className="text-3xl font-semibold">Statistics</h1>
-        <p className="text-sm text-muted-foreground">
-          Weekly and monthly rhythm across your active habits.
+    <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-4 sm:py-5">
+      <div className="space-y-0.5 border-b pb-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Progress</p>
+        <h1 className="text-xl font-bold tracking-tight">Statistics</h1>
+        <p className="text-xs text-muted-foreground">
+          Visual patterns from your habits, streaks, and daily completions.
         </p>
       </div>
 
       {isLoading ? (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => (
-            <Card key={item} className="h-28 animate-pulse bg-muted" />
-          ))}
+        <div className="mt-4 space-y-3" aria-label="Loading statistics">
+          <Card className="h-56 animate-pulse bg-muted" />
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <Card className="h-52 animate-pulse bg-muted" />
+            <Card className="h-52 animate-pulse bg-muted" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((item) => (
+              <Card key={item} className="h-24 animate-pulse bg-muted" />
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -87,8 +123,18 @@ export function StatisticsPage() {
       ) : null}
 
       {!isLoading && !error && activeHabits.length > 0 ? (
-        <div className="mt-6 space-y-8">
-          <CompletionSummaryList summaries={completionSummaries} />
+        <div className="mt-3 space-y-3">
+          <StatsHeroPanel
+            monthlySummary={monthlySummary}
+            streakOverview={streakOverview}
+            trend={trend}
+            weeklySummary={weeklySummary}
+          />
+
+          <section className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <CompletionHeatmap days={heatmap} />
+            <WeekdayRhythmChart items={weekdayRhythm} />
+          </section>
 
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
@@ -113,14 +159,16 @@ export function StatisticsPage() {
             />
           </section>
 
-          <section className="space-y-3">
-            <div>
-              <h2 className="text-xl font-semibold">Habit consistency</h2>
-              <p className="text-sm text-muted-foreground">
-                Completion rate over the last 30 days.
+          <section className="space-y-1.5">
+            <div className="border-b pb-1">
+              <h2 className="text-base font-semibold tracking-tight">
+                Habit spotlights
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Your strongest habits over the last 30 days.
               </p>
             </div>
-            <HabitConsistencyList items={consistency} />
+            <HabitSpotlightList items={habitInsights} />
           </section>
         </div>
       ) : null}
