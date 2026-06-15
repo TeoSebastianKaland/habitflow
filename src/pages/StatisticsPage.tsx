@@ -7,7 +7,7 @@ import {
   useHabits,
 } from "@/features/habits/hooks/useHabits"
 import { getTopLevelHabits } from "@/features/habits/routines"
-import { calculateHabitStreaks } from "@/features/habits/streaks"
+import { calculateProtectedStreaks } from "@/features/habits/progression"
 import { CompletionHeatmap } from "@/features/statistics/components/CompletionHeatmap"
 import { HabitSpotlightList } from "@/features/statistics/components/HabitSpotlightList"
 import { StatsHeroPanel } from "@/features/statistics/components/StatsHeroPanel"
@@ -46,7 +46,7 @@ export function StatisticsPage() {
   )
 
   const streaks = useMemo(
-    () => calculateHabitStreaks(activeHabits, completions, todayKey),
+    () => calculateProtectedStreaks(activeHabits, completions, todayKey),
     [activeHabits, completions, todayKey],
   )
 

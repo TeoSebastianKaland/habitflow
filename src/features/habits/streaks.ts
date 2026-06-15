@@ -16,8 +16,6 @@ export type HabitStreak = {
   longest: number
 }
 
-export type HabitStreakMap = Record<string, HabitStreak>
-
 const emptyStreak: HabitStreak = {
   current: 0,
   longest: 0,
@@ -90,31 +88,4 @@ export function calculateHabitStreak(
     current: getCurrentStreak(habit, completedPeriods, todayKey),
     longest: getLongestStreak(habit, completedPeriods),
   }
-}
-
-export function calculateHabitStreaks(
-  habits: Habit[],
-  completions: HabitCompletion[],
-  todayKey = getTodayKey(),
-): HabitStreakMap {
-  const completionsByHabit = completions.reduce<
-    Record<string, HabitCompletion[]>
-  >((groups, completion) => {
-    groups[completion.habitId] = groups[completion.habitId] ?? []
-    groups[completion.habitId].push(completion)
-    return groups
-  }, {})
-
-  return habits.reduce<HabitStreakMap>((streaks, habit) => {
-    streaks[habit.id] = calculateHabitStreak(
-      habit,
-      completionsByHabit[habit.id] ?? [],
-      todayKey,
-    )
-    return streaks
-  }, {})
-}
-
-export function getBestCurrentStreak(streaks: HabitStreakMap) {
-  return Math.max(0, ...Object.values(streaks).map((streak) => streak.current))
 }

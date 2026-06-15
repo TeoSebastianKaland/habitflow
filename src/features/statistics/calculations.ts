@@ -9,7 +9,7 @@ import {
   isHabitAvailable,
 } from "@/features/habits/engine"
 import { isHabitScheduledOn } from "@/features/habits/schedule"
-import type { HabitStreakMap } from "@/features/habits/streaks"
+import type { ProtectedStreakMap } from "@/features/habits/progression"
 import type { Habit, HabitCompletion } from "@/types/habit"
 
 export type CompletionSummary = {
@@ -287,13 +287,13 @@ export function buildHabitConsistency(
     )
 }
 
-export function buildStreakOverview(streaks: HabitStreakMap): StreakOverview {
+export function buildStreakOverview(streaks: ProtectedStreakMap): StreakOverview {
   const values = Object.values(streaks)
 
   return {
     activeStreaks: values.filter((streak) => streak.current > 0).length,
     bestCurrent: Math.max(0, ...values.map((streak) => streak.current)),
-    bestLongest: Math.max(0, ...values.map((streak) => streak.longest)),
+    bestLongest: Math.max(0, ...values.map((streak) => streak.best)),
     currentTotal: values.reduce((total, streak) => total + streak.current, 0),
   }
 }
@@ -301,7 +301,7 @@ export function buildStreakOverview(streaks: HabitStreakMap): StreakOverview {
 export function buildHabitInsights(
   habits: Habit[],
   completions: HabitCompletion[],
-  streaks: HabitStreakMap,
+  streaks: ProtectedStreakMap,
   dayCount: number,
   todayKey = getTodayKey(),
 ): HabitInsight[] {
@@ -316,7 +316,7 @@ export function buildHabitInsights(
     .map((item) => ({
       habit: item.habit,
       currentStreak: streaks[item.habit.id]?.current ?? 0,
-      longestStreak: streaks[item.habit.id]?.longest ?? 0,
+      longestStreak: streaks[item.habit.id]?.best ?? 0,
       completionRate: item.percentage,
       completed: item.completed,
       expected: item.expected,
