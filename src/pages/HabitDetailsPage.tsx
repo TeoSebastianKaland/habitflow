@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { RecordBar } from "@/components/ui/record-bar"
 import { HabitDialog } from "@/features/habits/components/HabitDialog"
 import type { HabitInput } from "@/features/habits/api"
 import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
@@ -26,7 +27,10 @@ import {
   weekDays,
 } from "@/features/habits/schedule"
 import { getRoutineItems, getRoutineLabel } from "@/features/habits/routines"
-import { calculateHabitStreak } from "@/features/habits/streaks"
+import {
+  calculateProtectedStreak,
+  emptyProtectedStreak,
+} from "@/features/habits/progression"
 import { routes } from "@/lib/constants/routes"
 import { cn } from "@/lib/utils"
 import type { Habit, HabitCompletion } from "@/types/habit"
@@ -36,32 +40,11 @@ const monthFormatter = new Intl.DateTimeFormat("en", {
   year: "numeric",
 })
 
-const habitAccentClasses = {
-  amber: {
-    solid: "bg-amber-400 text-amber-950",
-    text: "text-amber-500",
-    border: "border-amber-400 text-amber-500",
-  },
-  blue: {
-    solid: "bg-blue-500 text-white",
-    text: "text-blue-500",
-    border: "border-blue-500 text-blue-500",
-  },
-  rose: {
-    solid: "bg-rose-500 text-white",
-    text: "text-rose-500",
-    border: "border-rose-500 text-rose-500",
-  },
-  teal: {
-    solid: "bg-teal-500 text-white",
-    text: "text-teal-500",
-    border: "border-teal-500 text-teal-500",
-  },
-  violet: {
-    solid: "bg-violet-500 text-white",
-    text: "text-violet-500",
-    border: "border-violet-500 text-violet-500",
-  },
+// One accent: the cobalt pace signal. Completion always reads cobalt.
+const accent = {
+  solid: "bg-pace text-pace-foreground",
+  text: "text-structure",
+  border: "border-pace text-pace",
 } as const
 
 type MonthDay = {
@@ -69,14 +52,6 @@ type MonthDay = {
   dateKey: string
   dayOfMonth: number
   isCurrentMonth: boolean
-}
-
-function getHabitAccent(color: Habit["color"]) {
-  if (color && color in habitAccentClasses) {
-    return habitAccentClasses[color as keyof typeof habitAccentClasses]
-  }
-
-  return habitAccentClasses.teal
 }
 
 function getMonthGrid(monthDate: Date) {
@@ -170,12 +145,21 @@ type StatCardProps = {
 
 function StatCard({ accentClassName, detail, label, value }: StatCardProps) {
   return (
-    <Card className="p-4 text-center">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 text-3xl font-semibold", accentClassName)}>
+    <Card className="p-3.5">
+      <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+        {label}
+      </p>
+      <p
+        className={cn(
+          "mt-1.5 font-display text-3xl font-semibold leading-none tabular-nums",
+          accentClassName,
+        )}
+      >
         {value}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+      <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+        {detail}
+      </p>
     </Card>
   )
 }
@@ -207,10 +191,6 @@ export function HabitDetailsPage() {
   const queryError = habitsQuery.error ?? completionHistoryQuery.error
   const isMutating = updateHabit.isPending || deleteHabit.isPending
 
-  const accent = useMemo(
-    () => getHabitAccent(habit?.color ?? null),
-    [habit?.color],
-  )
   const routineItems = useMemo(
     () => (habitId ? getRoutineItems(habits, habitId) : []),
     [habits, habitId],
@@ -238,7 +218,7 @@ export function HabitDetailsPage() {
     if (!habit) {
       return {
         monthRate: emptyRate,
-        streak: { current: 0, longest: 0 },
+        streak: emptyProtectedStreak,
         rollingRates: [
           { label: "7 Days", rate: emptyRate },
           { label: "30 Days", rate: emptyRate },
@@ -259,7 +239,7 @@ export function HabitDetailsPage() {
       firstMonthKey,
       lastMonthKey > todayKey ? todayKey : lastMonthKey,
     )
-    const s = calculateHabitStreak(habit, habitCompletions, todayKey)
+    const s = calculateProtectedStreak(habit, habitCompletions, todayKey)
     const rRates = [
       {
         label: "7 Days",
@@ -408,10 +388,10 @@ export function HabitDetailsPage() {
       </div>
 
       <header className="mt-6">
-        <p className={cn("text-sm font-medium", accent.text)}>
+        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
           {routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)}
         </p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-normal">
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">
           {habit.title}
         </h1>
         {habit.description ? (
@@ -419,11 +399,9 @@ export function HabitDetailsPage() {
             {habit.description}
           </p>
         ) : null}
-        {routineItems.length > 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {routineItems.length} habits inside this routine.
-          </p>
-        ) : null}
+        <div className="mt-4 max-w-md">
+          <RecordBar streak={streak} />
+        </div>
       </header>
 
       {actionError ? (
@@ -432,7 +410,7 @@ export function HabitDetailsPage() {
         </div>
       ) : null}
 
-      <Card className="mt-6 border-0 bg-card/95 p-4 shadow-sm sm:p-6">
+      <Card className="mt-6 p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <Button
             type="button"
@@ -443,7 +421,7 @@ export function HabitDetailsPage() {
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <h2 className="text-center text-2xl font-semibold">
+          <h2 className="text-center font-display text-xl font-semibold uppercase tracking-wide">
             {monthFormatter.format(visibleMonth)}
           </h2>
           <Button
@@ -461,7 +439,7 @@ export function HabitDetailsPage() {
           {weekDays.map((day) => (
             <p
               key={day.value}
-              className="text-sm font-medium text-muted-foreground"
+              className="font-mono text-[11px] uppercase tracking-label text-muted-foreground"
             >
               {day.shortLabel.slice(0, 1)}
             </p>
@@ -479,7 +457,7 @@ export function HabitDetailsPage() {
               <div
                 key={day.dateKey}
                 className={cn(
-                  "flex aspect-square items-center justify-center rounded-full border text-sm font-semibold sm:text-base",
+                  "flex aspect-square items-center justify-center rounded-md border font-mono text-sm tabular-nums sm:text-base",
                   isCompleted
                     ? cn("border-transparent", accent.solid)
                     : isToday
@@ -525,32 +503,27 @@ export function HabitDetailsPage() {
           label="This month"
           value={`${monthRate.completed}/${monthRate.expected}`}
           detail="days completed"
-          accentClassName={accent.text}
         />
         <StatCard
           label="Current streak"
           value={streak.current}
           detail="days"
-          accentClassName={accent.text}
+          accentClassName={streak.isRecord ? "text-pace" : undefined}
         />
-        <StatCard
-          label="Best streak"
-          value={streak.longest}
-          detail="days"
-          accentClassName={accent.text}
-        />
+        <StatCard label="Record" value={streak.best} detail="days" />
       </section>
 
       <section className="mt-8">
-        <h2 className="text-2xl font-semibold tracking-normal">Success Rate</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
+          Success rate
+        </h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {rollingRates.map(({ label, rate }) => (
             <StatCard
               key={label}
               label={label}
               value={`${rate.percentage}%`}
               detail="success"
-              accentClassName={accent.text}
             />
           ))}
         </div>
