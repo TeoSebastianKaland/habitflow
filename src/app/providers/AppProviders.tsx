@@ -3,6 +3,7 @@ import { MotionConfig } from "framer-motion"
 import { type ReactNode, useState } from "react"
 import { Toaster } from "sonner"
 import { ThemeProvider } from "@/app/providers/ThemeProvider"
+import { CelebrationProvider } from "@/components/ui/celebration"
 import { SupabaseErrorBoundary } from "@/components/ui/supabase-error-boundary"
 import { AuthProvider } from "@/features/auth"
 
@@ -32,8 +33,10 @@ export function AppProviders({ children }: AppProvidersProps) {
         <SupabaseErrorBoundary>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
-              {children}
-              <Toaster position="bottom-right" richColors />
+              <CelebrationProvider>
+                {children}
+                <Toaster position="bottom-right" richColors />
+              </CelebrationProvider>
             </AuthProvider>
           </QueryClientProvider>
         </SupabaseErrorBoundary>
