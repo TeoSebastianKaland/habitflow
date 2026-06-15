@@ -1,31 +1,20 @@
 import { AnimatePresence, motion } from "framer-motion"
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react"
+import {
+  CelebrationContext,
+  type CelebrationRequest,
+  type CelebrationTier,
+} from "@/components/ui/celebration-context"
 import { snappy } from "@/lib/motion"
 
-export type CelebrationTier = "medium" | "large"
-
-type CelebrationRequest = {
-  tier: CelebrationTier
-  title: string
-  detail?: string
-}
-
 type Celebration = CelebrationRequest & { id: string }
-
-type CelebrationContextValue = {
-  celebrate: (request: CelebrationRequest) => void
-}
-
-const CelebrationContext = createContext<CelebrationContextValue | null>(null)
 
 const DISMISS_MS: Record<CelebrationTier, number> = {
   medium: 2400,
@@ -47,10 +36,7 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!current) return
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(
-      () => setCurrent(null),
-      DISMISS_MS[current.tier],
-    )
+    timer.current = setTimeout(() => setCurrent(null), DISMISS_MS[current.tier])
     return () => {
       if (timer.current) clearTimeout(timer.current)
     }
@@ -93,12 +79,4 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
       </div>
     </CelebrationContext.Provider>
   )
-}
-
-export function useCelebration() {
-  const context = useContext(CelebrationContext)
-  if (!context) {
-    throw new Error("useCelebration must be used within CelebrationProvider")
-  }
-  return context
 }

@@ -33,7 +33,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4">
           <NavLink
             to={routes.dashboard}
@@ -86,7 +86,7 @@ export function AppShell() {
       <Outlet />
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-3 pb-3 pt-2 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-3 pb-3 pt-2 md:hidden"
         aria-label="Main"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">

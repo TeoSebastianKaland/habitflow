@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from "react"
 import { Card } from "@/components/ui/card"
-import { useCelebration } from "@/components/ui/celebration"
+import { useCelebration } from "@/components/ui/celebration-context"
 import { ProgressDial } from "@/components/ui/progress-dial"
 import { RecordBar } from "@/components/ui/record-bar"
 import { StatTile } from "@/components/ui/stat-tile"
-import { MotivationalQuote, TodayCalendar } from "@/features/dashboard"
+import { TodayCalendar } from "@/features/dashboard"
 import { HabitsPanel } from "@/features/habits/components/HabitsPanel"
 import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
@@ -103,6 +103,8 @@ export function DashboardPage() {
   }, [habits, streaks])
 
   const leadStreak = lead?.streak ?? emptyProtectedStreak
+  const leadCurrent = leadStreak.current
+  const leadTitle = lead?.habit.title
   const goalClosed = activeCount > 0 && completedCount === activeCount
   const ratio = activeCount > 0 ? completedCount / activeCount : 0
 
@@ -110,7 +112,6 @@ export function DashboardPage() {
   const prev = useRef({ goalClosed: false, leadCurrent: 0, ready: false })
   useEffect(() => {
     if (isLoading) return
-    const leadCurrent = leadStreak.current
     const snapshot = prev.current
 
     if (snapshot.ready) {
@@ -127,21 +128,14 @@ export function DashboardPage() {
           celebrate({
             tier: "large",
             title: `${milestone}-day streak`,
-            detail: lead?.habit.title,
+            detail: leadTitle,
           })
         }
       }
     }
 
     prev.current = { goalClosed, leadCurrent, ready: true }
-  }, [
-    isLoading,
-    goalClosed,
-    leadStreak.current,
-    activeCount,
-    celebrate,
-    lead?.habit.title,
-  ])
+  }, [isLoading, goalClosed, leadCurrent, leadTitle, activeCount, celebrate])
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-5 sm:py-6">
@@ -156,9 +150,6 @@ export function DashboardPage() {
             <p className="mt-1 font-display text-3xl font-semibold tracking-tight">
               {timeGreeting}
             </p>
-            <div className="mt-2">
-              <MotivationalQuote />
-            </div>
           </div>
 
           <div>
