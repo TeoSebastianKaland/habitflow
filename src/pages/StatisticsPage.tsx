@@ -84,12 +84,13 @@ export function StatisticsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-4 sm:py-5">
-      <div className="space-y-0.5 border-b pb-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Progress</p>
-        <h1 className="text-xl font-bold tracking-tight">Statistics</h1>
-        <p className="text-xs text-muted-foreground">
-          Visual patterns from your habits, streaks, and daily completions.
+      <div className="border-b border-border pb-3">
+        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+          Progress
         </p>
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">
+          Statistics
+        </h1>
       </div>
 
       {isLoading ? (
@@ -159,13 +160,13 @@ export function StatisticsPage() {
             />
           </section>
 
-          <section className="space-y-1.5">
-            <div className="border-b pb-1">
-              <h2 className="text-base font-semibold tracking-tight">
+          <section className="space-y-2">
+            <div className="flex items-baseline justify-between border-b border-border pb-2">
+              <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
                 Habit spotlights
               </h2>
-              <p className="text-xs text-muted-foreground">
-                Your strongest habits over the last 30 days.
+              <p className="font-mono text-[11px] text-muted-foreground">
+                Last 30 days
               </p>
             </div>
             <HabitSpotlightList items={habitInsights} />
