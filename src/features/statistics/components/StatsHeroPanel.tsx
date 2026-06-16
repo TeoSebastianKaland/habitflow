@@ -1,6 +1,5 @@
 import { Card } from "@/components/ui/card"
 import { ProgressDial } from "@/components/ui/progress-dial"
-import { StatTile } from "@/components/ui/stat-tile"
 import type {
   CompletionSummary,
   DailyTrendPoint,
@@ -15,6 +14,19 @@ type StatsHeroPanelProps = {
   streakOverview: StreakOverview
 }
 
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-stat bg-quiet/70 px-3 py-2.5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
+        {label}
+      </p>
+      <p className="mt-1 text-[22px] font-bold leading-none tabular-nums tracking-[-0.6px]">
+        {value}
+      </p>
+    </div>
+  )
+}
+
 export function StatsHeroPanel({
   monthlySummary,
   streakOverview,
@@ -24,7 +36,7 @@ export function StatsHeroPanel({
   const recentTrend = trend.slice(-14)
 
   return (
-    <Card className="p-4">
+    <Card className="rounded-hero border-0 p-4 shadow-hero">
       <div className="grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <div className="flex items-center gap-4 lg:flex-col lg:items-start">
           <ProgressDial
@@ -33,41 +45,36 @@ export function StatsHeroPanel({
             ariaLabel={`${monthlySummary.percentage}% monthly completion`}
             className="h-24 w-24 shrink-0"
           >
-            <p className="font-display text-2xl font-semibold leading-none tabular-nums">
+            <span className="text-[24px] font-bold leading-none tabular-nums tracking-[-1px]">
               {monthlySummary.percentage}
-              <span className="text-base text-muted-foreground">%</span>
-            </p>
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-label text-muted-foreground">
-              30 days
-            </p>
+              <span className="text-[15px] text-foreground/[0.34]">%</span>
+            </span>
           </ProgressDial>
 
           <div className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
               Monthly rhythm
             </p>
-            <p className="mt-1 font-display text-2xl font-semibold tabular-nums">
+            <p className="mt-1 text-[22px] font-bold tabular-nums tracking-[-0.6px]">
               {monthlySummary.completed} wins
             </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-[13px] text-foreground/50">
               {monthlySummary.completed} of {monthlySummary.expected} planned
             </p>
           </div>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-3">
-          <StatTile label="This week" value={weeklySummary.percentage} unit="%" />
-          <StatTile label="Active runs" value={streakOverview.activeStreaks} />
-          <StatTile label="Best run" value={streakOverview.bestLongest} unit="d" />
+          <MiniStat label="This week" value={`${weeklySummary.percentage}%`} />
+          <MiniStat label="Active" value={`${streakOverview.activeStreaks}`} />
+          <MiniStat label="Best run" value={`${streakOverview.bestLongest}d`} />
 
           <div className="sm:col-span-3">
-            <div className="mb-1.5 flex items-center justify-between">
-              <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
-                Last 14 days
-              </p>
-            </div>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
+              Last 14 days
+            </p>
             <div
-              className="flex h-14 items-end gap-1 rounded-md border border-border bg-muted/40 px-2 pb-1.5 pt-2"
+              className="flex h-14 items-end gap-1 rounded-stat bg-quiet/70 px-2 pb-1.5 pt-2"
               role="img"
               aria-label="Completion trend for the last 14 days"
             >
@@ -81,15 +88,15 @@ export function StatsHeroPanel({
                     className={cn(
                       "w-full rounded-sm",
                       point.percentage >= 75
-                        ? "bg-pace"
+                        ? "bg-working"
                         : point.percentage > 0
-                          ? "bg-pace/55"
-                          : "bg-structure/30",
+                          ? "bg-working/55"
+                          : "bg-foreground/10",
                     )}
                     style={{ height: `${Math.max(4, point.percentage)}%` }}
                     title={`${point.dateKey}: ${point.percentage}%`}
                   />
-                  <span className="font-mono text-[9px] text-muted-foreground">
+                  <span className="text-[9px] text-foreground/[0.34]">
                     {point.label.slice(0, 1)}
                   </span>
                 </div>

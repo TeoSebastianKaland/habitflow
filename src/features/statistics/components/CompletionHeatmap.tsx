@@ -6,28 +6,28 @@ type CompletionHeatmapProps = {
   days: HeatmapDay[]
 }
 
-// Cobalt density ramp — one signal, five steps. No second hue.
+// Burnt-orange density ramp — one accent, five steps.
 const intensityClasses: Record<HeatmapDay["intensity"], string> = {
-  0: "bg-muted",
-  1: "bg-pace/20",
-  2: "bg-pace/40",
-  3: "bg-pace/70",
-  4: "bg-pace",
+  0: "bg-quiet",
+  1: "bg-working/20",
+  2: "bg-working/45",
+  3: "bg-working/70",
+  4: "bg-working",
 }
 
 export function CompletionHeatmap({ days }: CompletionHeatmapProps) {
   return (
-    <Card className="p-3.5">
+    <Card className="rounded-stat border-0 p-4 shadow-stat">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
+          <h2 className="text-[15px] font-bold tracking-[-0.3px]">
             30-day pulse
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-[13px] text-foreground/50">
             Strong days, light days, and gaps.
           </p>
         </div>
-        <div className="hidden items-center gap-1 font-mono text-[10px] uppercase tracking-label text-muted-foreground sm:flex">
+        <div className="hidden items-center gap-1 text-[11px] text-foreground/50 sm:flex">
           <span>Low</span>
           {[0, 1, 2, 3, 4].map((level) => (
             <span
@@ -51,9 +51,9 @@ export function CompletionHeatmap({ days }: CompletionHeatmapProps) {
           <div
             key={day.dateKey}
             className={cn(
-              "flex aspect-square items-center justify-center rounded-md font-mono text-[0.625rem] tabular-nums text-foreground/70 ring-1 ring-border/60 transition-transform hover:scale-105",
+              "flex aspect-square items-center justify-center rounded-md text-[10px] font-semibold tabular-nums text-foreground/50 transition-transform hover:scale-105",
               intensityClasses[day.intensity],
-              day.intensity >= 4 && "text-pace-foreground",
+              day.intensity >= 4 && "text-working-foreground",
             )}
             role="gridcell"
             aria-label={`${day.dateKey}: ${day.completed} of ${day.expected} habits completed, ${day.percentage}% completion rate`}

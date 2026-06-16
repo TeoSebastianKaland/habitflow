@@ -25,13 +25,13 @@ export function AuthShell({
       <div className="w-full max-w-md space-y-6">
         <Link
           to={routes.home}
-          className="block text-center font-display text-lg font-semibold uppercase tracking-wide"
+          className="block text-center text-[15px] font-bold tracking-[-0.3px]"
         >
           HabitFlow
         </Link>
         <Card className="p-5 sm:p-6">
           <div className="space-y-2">
-            <h1 className="font-display text-2xl font-semibold tracking-tight">
+            <h1 className="text-[24px] font-bold tracking-[-0.6px]">
               {title}
             </h1>
             <p className="text-sm leading-6 text-muted-foreground">

@@ -85,19 +85,17 @@ export function SettingsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
           Preferences
         </p>
-        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">
-          Settings
-        </h1>
+        <h1 className="mt-1 text-[27px] font-bold tracking-[-0.8px]">Settings</h1>
       </div>
 
       <div className="mt-6 space-y-4">
         <Card className="p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <h2 className="font-display text-lg font-semibold tracking-tight">Account</h2>
+              <h2 className="text-[17px] font-bold tracking-[-0.3px]">Account</h2>
               <p className="text-sm text-muted-foreground">{email}</p>
             </div>
             <Button
@@ -119,7 +117,7 @@ export function SettingsPage() {
         <Card className="p-5 sm:p-6">
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="font-display text-lg font-semibold tracking-tight">Theme</h2>
+              <h2 className="text-[17px] font-bold tracking-[-0.3px]">Theme</h2>
               <p className="text-sm text-muted-foreground">
                 Choose how HabitFlow appears on this device.
               </p>
@@ -170,7 +168,7 @@ export function SettingsPage() {
         <Card className="p-5 sm:p-6">
           <div className="space-y-4">
             <div className="space-y-1">
-              <h2 className="font-display text-lg font-semibold tracking-tight">
+              <h2 className="text-[17px] font-bold tracking-[-0.3px]">
                 Password
               </h2>
               <p className="text-sm text-muted-foreground">

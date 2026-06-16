@@ -100,7 +100,7 @@ function HabitOverviewCard({
   const perfect = weeklyStats.percentage === 100
 
   return (
-    <Card className="p-4 transition-colors hover:border-structure/40">
+    <Card className="rounded-stat border-0 p-4 shadow-stat transition-colors">
       <div className="flex items-start justify-between gap-3">
         <Link
           to={routes.habitDetails(habit.id)}
@@ -112,7 +112,7 @@ function HabitOverviewCard({
               <h2 className="truncate font-display text-2xl font-semibold tracking-tight">
                 {habit.title}
               </h2>
-              <p className="mt-0.5 font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+              <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.4px] text-muted-foreground">
                 {routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)}
               </p>
             </div>
@@ -120,7 +120,7 @@ function HabitOverviewCard({
               <p
                 className={cn(
                   "font-display text-2xl font-semibold leading-none tabular-nums",
-                  perfect ? "text-pace" : "text-foreground",
+                  perfect ? "text-working-text" : "text-foreground",
                 )}
               >
                 {weeklyStats.percentage}
@@ -128,7 +128,7 @@ function HabitOverviewCard({
                   %
                 </span>
               </p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-label text-muted-foreground">
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.4px] text-muted-foreground">
                 This week
               </p>
             </div>
@@ -145,19 +145,19 @@ function HabitOverviewCard({
 
           return (
             <div key={day.dateKey} className="min-w-0 text-center">
-              <p className="font-mono text-[10px] uppercase tracking-label text-muted-foreground">
+              <p className="font-mono text-[10px] uppercase tracking-[0.4px] text-muted-foreground">
                 {day.shortLabel}
               </p>
               <div
                 className={cn(
                   "mx-auto mt-1.5 flex aspect-square w-full max-w-11 items-center justify-center rounded-md font-mono text-sm font-medium tabular-nums",
                   isCompleted
-                    ? "bg-pace text-pace-foreground"
+                    ? "bg-working text-working-foreground"
                     : isScheduled
                       ? "bg-muted text-muted-foreground"
                       : "bg-muted/40 text-muted-foreground/40",
                   isToday &&
-                    "ring-2 ring-pace ring-offset-2 ring-offset-surface",
+                    "ring-2 ring-working ring-offset-2 ring-offset-surface",
                 )}
                 aria-label={`${day.shortLabel} ${day.dayOfMonth}: ${
                   isCompleted
@@ -179,13 +179,13 @@ function HabitOverviewCard({
           {routineItems.slice(0, 4).map((item) => (
             <span
               key={item.id}
-              className="rounded-sm bg-muted px-2 py-1 font-mono text-[10px] uppercase tracking-label text-muted-foreground"
+              className="rounded-sm bg-muted px-2 py-1 font-mono text-[10px] uppercase tracking-[0.4px] text-muted-foreground"
             >
               {item.title}
             </span>
           ))}
           {routineItems.length > 4 ? (
-            <span className="rounded-sm bg-muted px-2 py-1 font-mono text-[10px] uppercase tracking-label text-muted-foreground">
+            <span className="rounded-sm bg-muted px-2 py-1 font-mono text-[10px] uppercase tracking-[0.4px] text-muted-foreground">
               +{routineItems.length - 4}
             </span>
           ) : null}
@@ -193,7 +193,7 @@ function HabitOverviewCard({
       ) : null}
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3">
-        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground tabular-nums">
+        <p className="font-mono text-[11px] uppercase tracking-[0.4px] text-muted-foreground tabular-nums">
           {routineItems.length > 0
             ? `${routineItems.length} routine habits`
             : `${weeklyStats.completed}/${weeklyStats.expected} this week`}
@@ -279,7 +279,7 @@ export function NewHabitPage() {
     <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-6 sm:py-8">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground tabular-nums">
+          <p className="font-mono text-[11px] uppercase tracking-[0.4px] text-muted-foreground tabular-nums">
             {activeHabits.length} of {topLevelHabits.length} active
           </p>
           <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">
@@ -370,7 +370,7 @@ export function NewHabitPage() {
       ) : null}
 
       {isMutating ? (
-        <div className="mt-4 flex items-center gap-2 font-mono text-xs uppercase tracking-label text-muted-foreground">
+        <div className="mt-4 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.4px] text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           Saving
         </div>

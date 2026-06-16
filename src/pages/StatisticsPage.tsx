@@ -83,26 +83,26 @@ export function StatisticsPage() {
   )
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-4 sm:py-5">
-      <div className="border-b border-border pb-3">
-        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+    <main className="mx-auto w-full max-w-3xl px-5 pb-28 pt-8 sm:pt-10 md:pb-12">
+      <div>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
           Progress
         </p>
-        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">
+        <h1 className="mt-1 text-[27px] font-bold tracking-[-0.8px]">
           Statistics
         </h1>
       </div>
 
       {isLoading ? (
         <div className="mt-4 space-y-3" aria-label="Loading statistics">
-          <Card className="h-56 animate-pulse bg-muted" />
+          <Card className="h-56 animate-pulse bg-quiet" />
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <Card className="h-52 animate-pulse bg-muted" />
-            <Card className="h-52 animate-pulse bg-muted" />
+            <Card className="h-52 animate-pulse bg-quiet" />
+            <Card className="h-52 animate-pulse bg-quiet" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((item) => (
-              <Card key={item} className="h-24 animate-pulse bg-muted" />
+              <Card key={item} className="h-24 animate-pulse bg-quiet" />
             ))}
           </div>
         </div>
@@ -160,14 +160,12 @@ export function StatisticsPage() {
             />
           </section>
 
-          <section className="space-y-2">
-            <div className="flex items-baseline justify-between border-b border-border pb-2">
-              <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
+          <section className="space-y-2.5 pt-2">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[18px] font-bold tracking-[-0.4px]">
                 Habit spotlights
               </h2>
-              <p className="font-mono text-[11px] text-muted-foreground">
-                Last 30 days
-              </p>
+              <p className="text-[12px] text-foreground/[0.34]">Last 30 days</p>
             </div>
             <HabitSpotlightList items={habitInsights} />
           </section>

@@ -8,12 +8,12 @@ type WeekdayRhythmChartProps = {
 
 export function WeekdayRhythmChart({ items }: WeekdayRhythmChartProps) {
   return (
-    <Card className="p-3.5">
+    <Card className="rounded-stat border-0 p-4 shadow-stat">
       <div>
-        <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
+        <h2 className="text-[15px] font-bold tracking-[-0.3px]">
           Weekday rhythm
         </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <p className="mt-0.5 text-[13px] text-foreground/50">
           Which days carry the routine.
         </p>
       </div>
@@ -25,26 +25,26 @@ export function WeekdayRhythmChart({ items }: WeekdayRhythmChartProps) {
       >
         {items.map((item) => (
           <div key={item.weekday} className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-16 items-end rounded-md bg-muted px-1 pb-1">
+            <div className="flex h-16 items-end rounded-md bg-quiet px-1 pb-1">
               {/* Static height from data — no layout-animating transition. */}
               <div
                 className={cn(
                   "w-full rounded-sm",
                   item.percentage >= 75
-                    ? "bg-pace"
+                    ? "bg-working"
                     : item.percentage > 0
-                      ? "bg-pace/55"
-                      : "bg-structure/30",
+                      ? "bg-working/55"
+                      : "bg-foreground/10",
                 )}
                 style={{ height: `${Math.max(4, item.percentage)}%` }}
                 title={`${item.weekday}: ${item.percentage}%`}
               />
             </div>
             <div className="mt-1 text-center">
-              <p className="font-mono text-[10px] uppercase tracking-label text-muted-foreground">
+              <p className="text-[11px] font-semibold text-foreground/50">
                 {item.weekday}
               </p>
-              <p className="font-mono text-[10px] tabular-nums text-muted-foreground">
+              <p className="text-[11px] tabular-nums text-foreground/[0.34]">
                 {item.percentage}%
               </p>
             </div>

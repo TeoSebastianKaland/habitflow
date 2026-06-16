@@ -15,16 +15,14 @@ export function SummaryCard({
   value,
 }: SummaryCardProps) {
   return (
-    <Card className={cn("p-3.5", className)}>
-      <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+    <Card className={cn("rounded-stat border-0 p-4 shadow-stat", className)}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
         {label}
       </p>
-      <p className="mt-1.5 font-display text-3xl font-semibold leading-none tabular-nums">
+      <p className="mt-1.5 text-[25px] font-bold leading-none tabular-nums tracking-[-0.8px]">
         {value}
       </p>
-      <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-        {detail}
-      </p>
+      <p className="mt-1.5 text-[12px] text-foreground/50">{detail}</p>
     </Card>
   )
 }

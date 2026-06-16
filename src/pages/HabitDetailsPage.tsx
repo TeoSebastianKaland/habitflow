@@ -10,7 +10,6 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { RecordBar } from "@/components/ui/record-bar"
 import { HabitDialog } from "@/features/habits/components/HabitDialog"
 import type { HabitInput } from "@/features/habits/api"
 import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
@@ -40,11 +39,10 @@ const monthFormatter = new Intl.DateTimeFormat("en", {
   year: "numeric",
 })
 
-// One accent: the cobalt pace signal. Completion always reads cobalt.
+// One accent: burnt-orange working. Completion always reads orange.
 const accent = {
-  solid: "bg-pace text-pace-foreground",
-  text: "text-structure",
-  border: "border-pace text-pace",
+  solid: "bg-working text-working-foreground",
+  border: "border-working text-working",
 } as const
 
 type MonthDay = {
@@ -145,21 +143,19 @@ type StatCardProps = {
 
 function StatCard({ accentClassName, detail, label, value }: StatCardProps) {
   return (
-    <Card className="p-3.5">
-      <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+    <Card className="rounded-stat border-0 p-3.5 shadow-stat">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
         {label}
       </p>
       <p
         className={cn(
-          "mt-1.5 font-display text-3xl font-semibold leading-none tabular-nums",
+          "mt-1.5 text-[25px] font-bold leading-none tabular-nums tracking-[-0.8px]",
           accentClassName,
         )}
       >
         {value}
       </p>
-      <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-        {detail}
-      </p>
+      <p className="mt-1.5 text-[12px] text-foreground/50">{detail}</p>
     </Card>
   )
 }
@@ -292,7 +288,7 @@ export function HabitDetailsPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6 sm:py-8">
+      <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-8 sm:pt-10">
         <Card className="h-96 animate-pulse bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <Card className="h-28 animate-pulse bg-muted" />
@@ -305,7 +301,7 @@ export function HabitDetailsPage() {
 
   if (queryError) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:py-8">
+      <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-8 sm:pt-10">
         <Button asChild type="button" variant="ghost" className="-ml-3">
           <Link to={routes.newHabit}>
             <ArrowLeft className="h-4 w-4" />
@@ -326,7 +322,7 @@ export function HabitDetailsPage() {
 
   if (!habit) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:py-8">
+      <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-8 sm:pt-10">
         <Button asChild type="button" variant="ghost" className="-ml-3">
           <Link to={routes.newHabit}>
             <ArrowLeft className="h-4 w-4" />
@@ -344,7 +340,7 @@ export function HabitDetailsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 pb-24 pt-6 sm:py-8">
+    <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-8 sm:pt-10">
       <div className="flex items-center justify-between gap-3">
         <Button asChild type="button" variant="ghost" className="-ml-3">
           <Link to={routes.newHabit}>
@@ -388,19 +384,34 @@ export function HabitDetailsPage() {
       </div>
 
       <header className="mt-6">
-        <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
           {routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)}
         </p>
-        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">
+        <h1 className="mt-1 text-[30px] font-bold tracking-[-1px]">
           {habit.title}
         </h1>
         {habit.description ? (
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          <p className="mt-2 max-w-2xl text-[14px] text-foreground/50">
             {habit.description}
           </p>
         ) : null}
         <div className="mt-4 max-w-md">
-          <RecordBar streak={streak} />
+          <div className="h-2 w-full overflow-hidden rounded-full bg-quiet">
+            <div
+              className="h-full rounded-full bg-working"
+              style={{
+                width: `${streak.best > 0 ? Math.min(100, (streak.current / streak.best) * 100) : 0}%`,
+              }}
+            />
+          </div>
+          <div className="mt-1.5 flex items-center justify-between text-[12px] text-foreground/50 tabular-nums">
+            <span className={cn(streak.isRecord && "text-working-text")}>
+              {streak.current}d current
+            </span>
+            <span>
+              {streak.recordToBeat > 0 ? `record ${streak.recordToBeat}d` : "first run"}
+            </span>
+          </div>
         </div>
       </header>
 
@@ -410,7 +421,7 @@ export function HabitDetailsPage() {
         </div>
       ) : null}
 
-      <Card className="mt-6 p-4 sm:p-6">
+      <Card className="mt-6 rounded-hero border-0 p-4 shadow-stat sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <Button
             type="button"
@@ -421,7 +432,7 @@ export function HabitDetailsPage() {
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <h2 className="text-center font-display text-xl font-semibold uppercase tracking-wide">
+          <h2 className="text-center text-[18px] font-bold tracking-[-0.3px]">
             {monthFormatter.format(visibleMonth)}
           </h2>
           <Button
@@ -439,7 +450,7 @@ export function HabitDetailsPage() {
           {weekDays.map((day) => (
             <p
               key={day.value}
-              className="font-mono text-[11px] uppercase tracking-label text-muted-foreground"
+              className="text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/[0.34]"
             >
               {day.shortLabel.slice(0, 1)}
             </p>
@@ -457,7 +468,7 @@ export function HabitDetailsPage() {
               <div
                 key={day.dateKey}
                 className={cn(
-                  "flex aspect-square items-center justify-center rounded-md border font-mono text-sm tabular-nums sm:text-base",
+                  "flex aspect-square items-center justify-center rounded-md border text-sm font-semibold tabular-nums sm:text-base",
                   isCompleted
                     ? cn("border-transparent", accent.solid)
                     : isToday
@@ -508,13 +519,13 @@ export function HabitDetailsPage() {
           label="Current streak"
           value={streak.current}
           detail="days"
-          accentClassName={streak.isRecord ? "text-pace" : undefined}
+          accentClassName={streak.isRecord ? "text-working-text" : undefined}
         />
         <StatCard label="Record" value={streak.best} detail="days" />
       </section>
 
       <section className="mt-8">
-        <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
+        <h2 className="text-[18px] font-bold tracking-[-0.4px]">
           Success rate
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
