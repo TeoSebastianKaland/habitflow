@@ -404,12 +404,26 @@ export function HabitDetailsPage() {
               }}
             />
           </div>
-          <div className="mt-1.5 flex items-center justify-between text-[12px] text-foreground/50 tabular-nums">
-            <span className={cn(streak.isRecord && "text-working-text")}>
+          <div className="mt-1.5 flex items-center justify-between text-[12px] tabular-nums">
+            <span
+              className={cn(
+                streak.isRecord ? "text-working-text" : "text-foreground/50",
+              )}
+            >
               {streak.current}d current
             </span>
-            <span>
-              {streak.recordToBeat > 0 ? `record ${streak.recordToBeat}d` : "first run"}
+            <span
+              className={cn(
+                streak.isRecord
+                  ? "font-semibold uppercase tracking-[0.4px] text-working-text"
+                  : "text-foreground/50",
+              )}
+            >
+              {streak.isRecord
+                ? "new best"
+                : streak.recordToBeat > 0
+                  ? `record ${streak.recordToBeat}d`
+                  : "first run"}
             </span>
           </div>
         </div>

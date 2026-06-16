@@ -83,7 +83,9 @@ export function StatsHeroPanel({
                   key={point.dateKey}
                   className="flex min-w-0 flex-1 flex-col items-center gap-1"
                 >
-                  {/* Static data-driven height — no layout transition. */}
+                  {/* Static data-driven height — no layout transition. Zero
+                      days get a faint baseline pip so a sparse window reads as
+                      "low days", not an empty box. */}
                   <div
                     className={cn(
                       "w-full rounded-sm",
@@ -91,9 +93,14 @@ export function StatsHeroPanel({
                         ? "bg-working"
                         : point.percentage > 0
                           ? "bg-working/55"
-                          : "bg-foreground/10",
+                          : "bg-foreground/20",
                     )}
-                    style={{ height: `${Math.max(4, point.percentage)}%` }}
+                    style={{
+                      height:
+                        point.percentage > 0
+                          ? `${Math.max(10, point.percentage)}%`
+                          : "3px",
+                    }}
                     title={`${point.dateKey}: ${point.percentage}%`}
                   />
                   <span className="text-[9px] text-foreground/[0.34]">

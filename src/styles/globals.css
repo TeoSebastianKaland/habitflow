@@ -46,7 +46,7 @@
     --primary-foreground: 255 255 255;
     --ring: 194 65 12;
 
-    --destructive: 185 28 28; /* true red, distinct from working orange */
+    --destructive: 158 51 36; /* #9E3324 muted brick — warm but clearly danger */
     --destructive-foreground: 255 255 255;
 
     --radius: 1rem;
@@ -86,7 +86,7 @@
     --primary-foreground: 255 255 255;
     --ring: 214 84 28;
 
-    --destructive: 220 60 60;
+    --destructive: 206 96 78; /* warm brick for dark surfaces */
     --destructive-foreground: 255 255 255;
   }
 
