@@ -1,89 +1,93 @@
-/* Split Time — self-hosted display/body/data faces */
-@import "@fontsource/saira-condensed/500.css";
-@import "@fontsource/saira-condensed/600.css";
-@import "@fontsource/saira-condensed/700.css";
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
-@import "@fontsource/spline-sans-mono/400.css";
-@import "@fontsource/spline-sans-mono/500.css";
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
-  SPLIT TIME design tokens.
-  Values are HSL triplets so Tailwind's `/<alpha>` modifier works
-  (colors map to `hsl(var(--x) / <alpha-value>)` in tailwind.config).
-  Two signals only: `pace` (cobalt = on-pace / ahead of record / done)
-  and `stake` (split-orange = behind / at-risk / not yet logged).
+  HabitFlow — warm paper / burnt-orange working accent / plum reward.
+  Tokens are RGB channel triplets so Tailwind's `/<alpha>` modifier works
+  (e.g. text-foreground/50 = ink @ 50%). Two accents:
+    working (#C2410C) — everyday progress: dial, completed checks, flame, level ring
+    reward  (#5E2750) — MILESTONES ONLY: best record, day-complete dial, level-up
 */
 @layer base {
   :root {
-    /* structure */
-    --background: 220 9% 94%; /* #EDEEF0 cold graphite paper */
-    --foreground: 213 19% 9%; /* #13171C near-ink */
-    --surface: 48 6% 99%; /* #FDFDFC lap card */
-    --card: 48 6% 99%;
-    --card-foreground: 213 19% 9%;
-    --structure: 212 18% 28%; /* #3A4654 slate */
+    --background: 243 241 234; /* #F3F1EA warm paper */
+    --surface: 255 255 255; /* #FFFFFF card */
+    --card: 255 255 255;
+    --quiet: 236 233 224; /* #ECE9E0 chip / pill fill */
+    --foreground: 33 30 24; /* #211E18 ink */
 
-    --secondary: 220 10% 90%;
-    --secondary-foreground: 213 19% 9%;
-    --muted: 220 10% 90%;
-    --muted-foreground: 214 13% 40%;
-    --accent: 220 11% 88%;
-    --accent-foreground: 213 19% 9%;
+    /* derived neutrals for components that use semantic fills */
+    --secondary: 236 233 224;
+    --muted: 236 233 224;
+    --accent: 236 233 224;
+    --border: 228 226 219; /* ~ ink @ 7% over paper (bare `border` utility) */
+    --input: 228 226 219;
+    --muted-foreground: 138 136 129; /* ~ ink @ 50% (inherited components) */
 
-    --border: 218 11% 86%;
-    --input: 218 11% 86%;
+    /* working (burnt orange) */
+    --working: 194 65 12; /* #C2410C */
+    --working-deep: 154 50 8; /* #9A3208 glyph-on-tint, level number */
+    --working-text: 178 59 11; /* #B23B0B streak numbers on white */
+    --working-soft: 248 228 216; /* #F8E4D8 tint */
+    --working-foreground: 255 255 255;
 
-    /* signals */
-    --pace: 222 80% 51%; /* #1F5AE6 cobalt */
-    --pace-foreground: 0 0% 100%;
-    --primary: 222 80% 51%; /* alias: pace drives primary actions */
-    --primary-foreground: 0 0% 100%;
-    --ring: 222 80% 51%;
+    /* reward (deep plum) — milestones only */
+    --reward: 94 39 80; /* #5E2750 */
+    --reward-deep: 70 28 60; /* #461C3C */
+    --reward-soft: 238 223 234; /* #EEDFEA */
+    --reward-foreground: 255 255 255;
 
-    --stake: 15 81% 52%; /* #E8531F split-orange */
-    --stake-foreground: 0 0% 100%;
+    --ring-track: 231 227 217; /* #E7E3D9 dial groove */
+    --hollow: 214 209 197; /* #D6D1C5 hollow-check border */
 
-    --destructive: 0 72% 48%; /* true red, distinct from at-risk stake */
-    --destructive-foreground: 0 0% 100%;
+    /* primary alias → working (drives inherited buttons / selected states) */
+    --primary: 194 65 12;
+    --primary-foreground: 255 255 255;
+    --ring: 194 65 12;
 
-    --radius: 0.625rem; /* 10px lap-card radius */
+    --destructive: 185 28 28; /* true red, distinct from working orange */
+    --destructive-foreground: 255 255 255;
+
+    --radius: 1rem;
   }
 
   .dark {
-    --background: 214 15% 9%; /* #14171B deep graphite */
-    --foreground: 216 12% 91%; /* #E7E9EC bone */
-    --surface: 216 15% 13%; /* #1C2026 */
-    --card: 216 15% 13%;
-    --card-foreground: 216 12% 91%;
-    --structure: 213 13% 41%; /* #5A6675 */
+    /* The approved design is light. Dark is a warm inversion so the theme
+       toggle isn't broken; accents are unchanged. */
+    --background: 26 23 19;
+    --surface: 36 32 27;
+    --card: 36 32 27;
+    --quiet: 48 43 36;
+    --foreground: 240 237 230;
 
-    --secondary: 216 14% 18%;
-    --secondary-foreground: 216 12% 91%;
-    --muted: 216 14% 18%;
-    --muted-foreground: 215 14% 59%;
-    --accent: 216 14% 20%;
-    --accent-foreground: 216 12% 91%;
+    --secondary: 48 43 36;
+    --muted: 48 43 36;
+    --accent: 48 43 36;
+    --border: 56 50 42;
+    --input: 56 50 42;
+    --muted-foreground: 160 154 144;
 
-    --border: 216 14% 21%;
-    --input: 216 14% 21%;
+    --working: 214 84 28;
+    --working-deep: 230 120 70;
+    --working-text: 226 110 60;
+    --working-soft: 64 38 26;
+    --working-foreground: 255 255 255;
 
-    --pace: 222 86% 59%; /* #3B72F0 */
-    --pace-foreground: 0 0% 100%;
-    --primary: 222 86% 59%;
-    --primary-foreground: 0 0% 100%;
-    --ring: 222 86% 59%;
+    --reward: 168 110 154;
+    --reward-deep: 198 150 188;
+    --reward-soft: 58 38 54;
+    --reward-foreground: 255 255 255;
 
-    --stake: 14 98% 58%; /* #FF5E2B */
-    --stake-foreground: 213 30% 8%;
+    --ring-track: 56 50 42;
+    --hollow: 80 72 62;
 
-    --destructive: 0 72% 55%;
-    --destructive-foreground: 0 0% 100%;
+    --primary: 214 84 28;
+    --primary-foreground: 255 255 255;
+    --ring: 214 84 28;
+
+    --destructive: 220 60 60;
+    --destructive-foreground: 255 255 255;
   }
 
   * {
@@ -91,17 +95,9 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
-  }
-
-  /* The data + display faces use tabular, lining figures so deltas never shift width. */
-  .font-mono,
-  .font-display {
-    font-feature-settings:
-      "tnum" 1,
-      "lnum" 1;
   }
 }

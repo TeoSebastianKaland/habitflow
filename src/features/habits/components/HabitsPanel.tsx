@@ -1,7 +1,6 @@
 import { RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { HabitList } from "@/features/habits/components/HabitList"
 import { HabitListSkeleton } from "@/features/habits/components/HabitSkeleton"
 import { getHabitErrorMessage } from "@/features/habits/errors"
@@ -51,6 +50,9 @@ export function HabitsPanel({
     },
     {},
   )
+  const completedCount = activeHabits.filter((habit) =>
+    completedHabitIds.has(habit.id),
+  ).length
   const isMutating = toggleCompletion.isPending
 
   function getRoutineParentForItem(item: Habit) {
@@ -105,20 +107,20 @@ export function HabitsPanel({
   }
 
   return (
-    <section className="mt-6 space-y-4">
-      <div className="flex items-center justify-between border-b border-border pb-2">
-        <h2 className="font-mono text-xs uppercase tracking-label text-muted-foreground">
-          Habits due
+    <section className="mt-[26px]">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-[18px] font-bold tracking-[-0.4px]">
+          Today&apos;s habits
         </h2>
         {activeHabits.length > 0 ? (
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {activeHabits.length} active
+          <span className="text-[13.5px] tabular-nums text-foreground/[0.34]">
+            {completedCount} of {activeHabits.length}
           </span>
         ) : null}
       </div>
 
       {actionError && !habitsQuery.isError ? (
-        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div className="mb-3 rounded-list bg-destructive/10 px-4 py-3 text-[13.5px] text-destructive">
           {actionError}
         </div>
       ) : null}
@@ -126,11 +128,11 @@ export function HabitsPanel({
       {habitsQuery.isLoading ? <HabitListSkeleton /> : null}
 
       {habitsQuery.isError ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6">
-          <p className="text-sm font-medium text-destructive">
+        <div className="rounded-list bg-surface p-6 shadow-list">
+          <p className="text-[15px] font-semibold text-destructive">
             Could not load habits
           </p>
-          <p className="mt-1 text-sm text-destructive/90">
+          <p className="mt-1 text-[13.5px] text-foreground/50">
             {getHabitErrorMessage(habitsQuery.error)}
           </p>
           <Button
@@ -146,26 +148,24 @@ export function HabitsPanel({
       ) : null}
 
       {!habitsQuery.isLoading && !habitsQuery.isError ? (
-        <div className="space-y-8">
-          {activeHabits.length > 0 ? (
-            <HabitList
-              habits={activeHabits}
-              routineItemsByHabitId={routineItemsByHabitId}
-              completedHabitIds={completedHabitIds}
-              streaks={streaks}
-              isBusy={isMutating}
-              onCompletionToggle={handleCompletionToggle}
-            />
-          ) : (
-            <Card className="p-6">
-              <p className="text-base font-semibold">No active habits yet</p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Use the Edit habits page to create a routine, or come back on a
-                scheduled day.
-              </p>
-            </Card>
-          )}
-        </div>
+        activeHabits.length > 0 ? (
+          <HabitList
+            habits={activeHabits}
+            routineItemsByHabitId={routineItemsByHabitId}
+            completedHabitIds={completedHabitIds}
+            streaks={streaks}
+            isBusy={isMutating}
+            onCompletionToggle={handleCompletionToggle}
+          />
+        ) : (
+          <div className="rounded-list bg-surface p-6 shadow-list">
+            <p className="text-[15px] font-semibold">No active habits yet</p>
+            <p className="mt-1 text-[13.5px] text-foreground/50">
+              Create a routine from the Habits page, or come back on a scheduled
+              day.
+            </p>
+          </div>
+        )
       ) : null}
     </section>
   )

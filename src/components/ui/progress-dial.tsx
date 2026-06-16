@@ -5,28 +5,29 @@ import { cn } from "@/lib/utils"
 
 const R = 42
 const CIRC = 2 * Math.PI * R
-const TICKS = Array.from({ length: 12 }, (_, i) => i)
 
 type ProgressDialProps = {
   /** 0..1 — today's completion ratio (the sweep). */
   ratio: number
-  /** Center content — typically the streak numerals. */
+  /** Center content — the fraction / label. */
   children?: ReactNode
+  /** Day complete → plum arc (reward), milestone-only colour. */
   isComplete?: boolean
+  strokeWidth?: number
   className?: string
   ariaLabel?: string
 }
 
 /**
- * Chronograph dial: the arc sweeps with today's progress, a stopwatch bezel
- * frames it, and the centre carries the streak. Only ONE of these is on screen
- * at a time, so animating stroke-dashoffset (a paint cost) is acceptable here —
- * never render it in a list.
+ * Progress ring: groove track + working-orange sweep, rounded cap. Turns plum
+ * the moment the day is complete (a milestone). Only one dial renders at a
+ * time, so animating stroke-dashoffset (a paint cost) is acceptable here.
  */
 export function ProgressDial({
   ratio,
   children,
   isComplete = false,
+  strokeWidth = 9,
   className,
   ariaLabel,
 }: ProgressDialProps) {
@@ -42,32 +43,13 @@ export function ProgressDial({
       aria-label={ariaLabel}
     >
       <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
-        {/* stopwatch bezel ticks */}
-        {TICKS.map((i) => {
-          const angle = (i / 12) * 2 * Math.PI
-          const x1 = 50 + 47 * Math.cos(angle)
-          const y1 = 50 + 47 * Math.sin(angle)
-          const x2 = 50 + 50 * Math.cos(angle)
-          const y2 = 50 + 50 * Math.sin(angle)
-          return (
-            <line
-              key={i}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              className="stroke-border"
-              strokeWidth={1.5}
-            />
-          )
-        })}
         <circle
           cx="50"
           cy="50"
           r={R}
           fill="none"
-          className="stroke-muted"
-          strokeWidth={6}
+          className="stroke-ring-track"
+          strokeWidth={strokeWidth}
         />
         <motion.circle
           cx="50"
@@ -75,8 +57,8 @@ export function ProgressDial({
           r={R}
           fill="none"
           strokeLinecap="round"
-          className={isComplete ? "stroke-pace" : "stroke-structure"}
-          strokeWidth={6}
+          className={isComplete ? "stroke-reward" : "stroke-working"}
+          strokeWidth={strokeWidth}
           strokeDasharray={CIRC}
           initial={false}
           animate={{ strokeDashoffset: CIRC * (1 - clamped) }}

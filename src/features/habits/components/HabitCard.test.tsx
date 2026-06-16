@@ -32,7 +32,7 @@ const mockStreak: ProtectedStreak = {
 }
 
 describe("HabitCard", () => {
-  it("renders habit title and description", () => {
+  it("renders the habit title and cadence", () => {
     render(
       <HabitCard
         habit={mockHabit}
@@ -44,10 +44,10 @@ describe("HabitCard", () => {
     )
 
     expect(screen.getByText("Test Habit")).toBeInTheDocument()
-    expect(screen.getByText("Test Description")).toBeInTheDocument()
+    expect(screen.getByText("Every day")).toBeInTheDocument()
   })
 
-  it("renders the chase indicator (distance to record)", () => {
+  it("renders the current streak count", () => {
     render(
       <HabitCard
         habit={mockHabit}
@@ -58,8 +58,7 @@ describe("HabitCard", () => {
       />,
     )
 
-    expect(screen.getByText("−5d")).toBeInTheDocument()
-    expect(screen.getByText("to record")).toBeInTheDocument()
+    expect(screen.getByText("5")).toBeInTheDocument()
   })
 
   it("calls onCompletionToggle when the completion button is clicked", () => {
@@ -94,7 +93,7 @@ describe("HabitCard", () => {
     ).toBeInTheDocument()
   })
 
-  it("shows 'Archived' and hides the toggle when archived", () => {
+  it("disables the toggle when archived", () => {
     render(
       <HabitCard
         habit={{ ...mockHabit, archived: true }}
@@ -105,9 +104,6 @@ describe("HabitCard", () => {
       />,
     )
 
-    expect(screen.getByText("Archived")).toBeInTheDocument()
-    expect(
-      screen.queryByRole("button", { name: /Mark .* complete/ }),
-    ).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Mark Test Habit complete")).toBeDisabled()
   })
 })

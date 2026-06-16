@@ -1,22 +1,23 @@
+import { Flame, Star } from "lucide-react"
 import { useEffect, useMemo, useRef } from "react"
-import { Card } from "@/components/ui/card"
 import { useCelebration } from "@/components/ui/celebration-context"
+import { LevelBadge } from "@/components/ui/level-badge"
 import { ProgressDial } from "@/components/ui/progress-dial"
-import { RecordBar } from "@/components/ui/record-bar"
-import { StatTile } from "@/components/ui/stat-tile"
-import { TodayCalendar } from "@/features/dashboard"
+import { StreakStat } from "@/features/dashboard/components/StreakStat"
 import { HabitsPanel } from "@/features/habits/components/HabitsPanel"
 import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
+  useHabitCompletionCount,
   useHabitCompletionHistory,
   useHabitCompletions,
   useHabits,
 } from "@/features/habits/hooks/useHabits"
 import {
   calculateProtectedStreaks,
-  emptyProtectedStreak,
+  getLevelProgress,
   getStreakMilestone,
+  xpFromCompletionCount,
   type ProtectedStreak,
 } from "@/features/habits/progression"
 import { getTopLevelHabits } from "@/features/habits/routines"
@@ -31,21 +32,43 @@ function getTimeGreeting() {
   return "Good evening"
 }
 
+function getStatus(completed: number, active: number) {
+  if (active === 0) {
+    return { title: "Nothing today", pill: "Nothing scheduled" }
+  }
+  const remaining = active - completed
+  if (remaining === 0) {
+    return { title: "Day complete", pill: "All done" }
+  }
+  const ratio = completed / active
+  const title =
+    ratio >= 0.6 ? "Almost there" : ratio >= 0.3 ? "Keep going" : "Let's begin"
+  return {
+    title,
+    pill: `${remaining} habit${remaining === 1 ? "" : "s"} to go`,
+  }
+}
+
 type LeadRun = { habit: Habit; streak: ProtectedStreak }
 
 export function DashboardPage() {
   const todayKey = useMemo(() => getTodayKey(), [])
-  const timeGreeting = useMemo(() => getTimeGreeting(), [])
+  const greeting = useMemo(() => getTimeGreeting(), [])
+  const dateLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat(undefined, {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+      }).format(new Date()),
+    [],
+  )
   const { celebrate } = useCelebration()
 
   const habitsQuery = useHabits()
   const completionsQuery = useHabitCompletions(todayKey)
   const completionHistoryQuery = useHabitCompletionHistory()
-
-  const isLoading =
-    habitsQuery.isLoading ||
-    completionsQuery.isLoading ||
-    completionHistoryQuery.isLoading
+  const completionCount = useHabitCompletionCount()
 
   const habits = useMemo(
     () => (habitsQuery.isError ? [] : (habitsQuery.data ?? [])),
@@ -83,7 +106,6 @@ export function DashboardPage() {
     return calculateProtectedStreaks(habits, history, todayKey)
   }, [habits, completionHistoryQuery.data, completionHistoryQuery.isError, todayKey])
 
-  // The strongest active run drives the hero Record Line.
   const lead = useMemo<LeadRun | null>(() => {
     return getTopLevelHabits(habits)
       .filter((habit) => !habit.archived)
@@ -102,24 +124,32 @@ export function DashboardPage() {
       }, null)
   }, [habits, streaks])
 
-  const leadStreak = lead?.streak ?? emptyProtectedStreak
-  const leadCurrent = leadStreak.current
-  const leadTitle = lead?.habit.title
+  const currentBest = lead?.streak.current ?? 0
+  const recordBest = useMemo(
+    () => Math.max(0, ...Object.values(streaks).map((s) => s.best)),
+    [streaks],
+  )
+
   const goalClosed = activeCount > 0 && completedCount === activeCount
   const ratio = activeCount > 0 ? completedCount / activeCount : 0
+  const status = getStatus(completedCount, activeCount)
+  const levelProgress = getLevelProgress(
+    xpFromCompletionCount(completionCount.data ?? 0),
+  )
 
-  // Fire celebrations on transitions only — never on mount or on every render.
+  // Celebrations on transitions only.
+  const leadCurrent = lead?.streak.current ?? 0
+  const leadTitle = lead?.habit.title
   const prev = useRef({ goalClosed: false, leadCurrent: 0, ready: false })
   useEffect(() => {
-    if (isLoading) return
+    if (habitsQuery.isLoading) return
     const snapshot = prev.current
-
     if (snapshot.ready) {
       if (goalClosed && !snapshot.goalClosed) {
         celebrate({
           tier: "medium",
-          title: "Done for today",
-          detail: `All ${activeCount} habits complete — rest up.`,
+          title: "Day complete",
+          detail: `All ${activeCount} habits done.`,
         })
       }
       if (leadCurrent > snapshot.leadCurrent) {
@@ -133,80 +163,66 @@ export function DashboardPage() {
         }
       }
     }
-
     prev.current = { goalClosed, leadCurrent, ready: true }
-  }, [isLoading, goalClosed, leadCurrent, leadTitle, activeCount, celebrate])
+  }, [habitsQuery.isLoading, goalClosed, leadCurrent, leadTitle, activeCount, celebrate])
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-5 sm:py-6">
-      <h1 className="sr-only">Dashboard</h1>
+    <main className="mx-auto w-full max-w-xl px-5 pb-28 pt-8 sm:pt-10">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[14px] text-foreground/50">{dateLabel}</p>
+          <h1 className="mt-0.5 text-[27px] font-bold tracking-[-0.8px]">
+            {greeting}
+          </h1>
+        </div>
+        <LevelBadge progress={levelProgress} />
+      </div>
 
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
-        <Card className="flex flex-col justify-between gap-4 p-5">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
-              Today
-            </p>
-            <p className="mt-1 font-display text-3xl font-semibold tracking-tight">
-              {timeGreeting}
-            </p>
-          </div>
+      <section className="mt-5 flex items-center gap-5 rounded-hero bg-surface p-[22px] shadow-hero">
+        <ProgressDial
+          ratio={ratio}
+          isComplete={goalClosed}
+          ariaLabel={`${completedCount} of ${activeCount} habits done today`}
+          className="h-[132px] w-[132px] shrink-0"
+        >
+          <span className="text-[30px] font-bold tracking-[-1.5px] tabular-nums">
+            {completedCount}
+            <span className="text-[21px] text-foreground/[0.34]">
+              /{activeCount}
+            </span>
+          </span>
+        </ProgressDial>
 
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-label text-muted-foreground">
-              {lead ? `Strongest run · ${lead.habit.title}` : "Strongest run"}
-            </p>
-            {lead ? (
-              <RecordBar streak={leadStreak} className="mt-2" />
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">
-                No active run yet — log a habit to start the clock.
-              </p>
-            )}
-          </div>
-        </Card>
-
-        <Card className="flex items-center justify-center p-4">
-          {isLoading ? (
-            <div className="h-32 w-32 animate-pulse rounded-full bg-muted" />
-          ) : (
-            <ProgressDial
-              ratio={ratio}
-              isComplete={goalClosed}
-              ariaLabel={`${completedCount} of ${activeCount} habits done today`}
-              className="h-32 w-32"
-            >
-              <p className="font-display text-3xl font-semibold leading-none tabular-nums">
-                {completedCount}
-                <span className="text-muted-foreground">/{activeCount}</span>
-              </p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-label text-muted-foreground">
-                {goalClosed ? "Done" : "Today"}
-              </p>
-            </ProgressDial>
-          )}
-        </Card>
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
+            Today&apos;s progress
+          </p>
+          <p className="mt-1 text-[23px] font-bold tracking-[-0.6px]">
+            {status.title}
+          </p>
+          <span className="mt-2.5 inline-flex rounded-full bg-quiet px-3.5 py-[7px] text-[13.5px] font-semibold text-foreground/50">
+            {status.pill}
+          </span>
+        </div>
       </section>
 
-      <section className="mt-3 grid grid-cols-3 gap-3">
-        <StatTile
-          label="Current"
-          value={leadStreak.current}
-          unit="d"
-          tone={leadStreak.isRecord ? "pace" : "default"}
+      <section className="mt-3 grid grid-cols-2 gap-3">
+        <StreakStat
+          icon={Flame}
+          tone="working"
+          label="Current streak"
+          value={currentBest}
         />
-        <StatTile label="Record" value={leadStreak.best} unit="d" />
-        <StatTile
-          label="Freezes"
-          value={leadStreak.freezeTokens}
-          hint="cover a missed day"
+        <StreakStat
+          icon={Star}
+          tone="reward"
+          label="Best"
+          value={recordBest}
         />
       </section>
-
-      <TodayCalendar todayKey={todayKey} />
 
       {completionsQuery.isError || completionHistoryQuery.isError ? (
-        <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+        <div className="mt-4 rounded-list bg-destructive/10 px-4 py-3 text-[13.5px] text-destructive">
           {getHabitErrorMessage(
             completionsQuery.error ?? completionHistoryQuery.error,
           )}

@@ -1,8 +1,5 @@
-import type { ReactNode } from "react"
-import { Card } from "@/components/ui/card"
+import { Flame } from "lucide-react"
 import { CompletionButton } from "@/components/ui/completion-button"
-import { DeltaTag } from "@/components/ui/delta-tag"
-import { getHabitColor, getHabitIcon } from "@/features/habits/options"
 import type { ProtectedStreak } from "@/features/habits/progression"
 import { getRoutineLabel, isRoutine } from "@/features/habits/routines"
 import { getHabitScheduleLabel } from "@/features/habits/schedule"
@@ -23,10 +20,21 @@ type HabitCardProps = {
   ) => void
 }
 
-function MetaChip({ children }: { children: ReactNode }) {
+function StreakFlame({ current }: { current: number }) {
+  if (current <= 0) {
+    return (
+      <span className="text-[15px] font-semibold tabular-nums text-foreground/[0.34]">
+        0
+      </span>
+    )
+  }
+
   return (
-    <span className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-label text-muted-foreground">
-      {children}
+    <span className="flex items-center gap-1">
+      <Flame className="h-[15px] w-[15px] text-working" fill="currentColor" />
+      <span className="text-[15px] font-bold tabular-nums text-working-text">
+        {current}
+      </span>
     </span>
   )
 }
@@ -40,9 +48,8 @@ export function HabitCard({
   isBusy,
   onCompletionToggle,
 }: HabitCardProps) {
-  const Icon = getHabitIcon(habit.icon)
-  const color = getHabitColor(habit.color)
   const routineLabel = getRoutineLabel(habit)
+  const cadence = routineLabel ?? getHabitScheduleLabel(habit.scheduleDays)
   const routineItemIds = routineItems.map((item) => item.id)
   const completedRoutineItemCount = routineItems.filter((item) =>
     completedHabitIds.has(item.id),
@@ -54,127 +61,75 @@ export function HabitCard({
   const done = isCompleted && !habit.archived
 
   return (
-    <Card
-      className={cn(
-        "p-3.5 transition-colors",
-        done && "border-pace/40 bg-pace/[0.04]",
-      )}
-    >
-      <div className="flex items-start gap-3">
-        {habit.archived ? (
-          <div
-            className={cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-md border",
-              color.classes,
-            )}
-          >
-            <Icon className="h-[18px] w-[18px]" />
-          </div>
-        ) : (
-          <CompletionButton
-            checked={isCompleted}
-            disabled={isBusy}
-            idleClassName={color.classes}
-            label={
-              isCompleted
-                ? `Undo completion for ${habit.title}`
-                : `Mark ${habit.title} complete`
-            }
-            onToggle={() =>
-              onCompletionToggle(habit, isCompleted, routineToggleIds)
-            }
-          />
-        )}
+    <div className="px-4 py-3.5">
+      <div className="flex items-center gap-3.5">
+        <CompletionButton
+          checked={isCompleted}
+          disabled={isBusy || habit.archived}
+          label={
+            isCompleted
+              ? `Undo completion for ${habit.title}`
+              : `Mark ${habit.title} complete`
+          }
+          onToggle={() =>
+            onCompletionToggle(habit, isCompleted, routineToggleIds)
+          }
+        />
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h3
-                  className={cn(
-                    "break-words text-[15px] font-semibold leading-5",
-                    done &&
-                      "text-muted-foreground line-through decoration-pace/50",
-                  )}
-                >
-                  {habit.title}
-                </h3>
-                {routineLabel ? (
-                  <MetaChip>
-                    {routineLabel} · {completedRoutineItemCount}/
-                    {routineItems.length}
-                  </MetaChip>
-                ) : (
-                  <MetaChip>
-                    {getHabitScheduleLabel(habit.scheduleDays)}
-                  </MetaChip>
-                )}
-                {habit.archived ? <MetaChip>Archived</MetaChip> : null}
-              </div>
-              {habit.description ? (
-                <p className="mt-1 break-words text-xs text-muted-foreground">
-                  {habit.description}
-                </p>
-              ) : null}
-            </div>
-
-            {!habit.archived ? (
-              <div className="shrink-0 text-right">
-                <p
-                  className={cn(
-                    "font-display text-2xl font-semibold leading-none tabular-nums",
-                    streak.isRecord ? "text-pace" : "text-foreground",
-                  )}
-                >
-                  {streak.current}
-                  <span className="ml-0.5 font-mono text-[11px] font-normal text-muted-foreground">
-                    d
-                  </span>
-                </p>
-                <DeltaTag streak={streak} className="mt-1 justify-end" />
-              </div>
-            ) : null}
-          </div>
-
-          {routineItems.length > 0 ? (
-            <div className="mt-2 space-y-1">
-              {routineItems.map((item) => {
-                const itemDone = completedHabitIds.has(item.id)
-
-                return (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-2 rounded-md px-1 py-0.5"
-                  >
-                    <CompletionButton
-                      size="sm"
-                      checked={itemDone}
-                      disabled={isBusy}
-                      label={
-                        itemDone
-                          ? `Undo ${item.title}`
-                          : `Mark ${item.title} complete`
-                      }
-                      onToggle={() =>
-                        onCompletionToggle(item, itemDone, [item.id])
-                      }
-                    />
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate text-[13px]",
-                        itemDone &&
-                          "text-muted-foreground line-through decoration-pace/50",
-                      )}
-                    >
-                      {item.title}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          ) : null}
+          <p
+            className={cn(
+              "truncate text-[16.5px] tracking-[-0.3px]",
+              done
+                ? "font-semibold text-foreground"
+                : "font-medium text-foreground/70",
+            )}
+          >
+            {habit.title}
+          </p>
+          <p className="mt-0.5 truncate text-[13px] text-foreground/50">
+            {cadence}
+            {routineItems.length > 0
+              ? ` · ${completedRoutineItemCount}/${routineItems.length}`
+              : ""}
+          </p>
         </div>
+
+        {!habit.archived ? <StreakFlame current={streak.current} /> : null}
       </div>
-    </Card>
+
+      {routineItems.length > 0 ? (
+        <div className="mt-2.5 space-y-1.5 pl-[54px]">
+          {routineItems.map((item) => {
+            const itemDone = completedHabitIds.has(item.id)
+            return (
+              <div key={item.id} className="flex items-center gap-2.5">
+                <CompletionButton
+                  size="sm"
+                  checked={itemDone}
+                  disabled={isBusy}
+                  label={
+                    itemDone
+                      ? `Undo ${item.title}`
+                      : `Mark ${item.title} complete`
+                  }
+                  onToggle={() => onCompletionToggle(item, itemDone, [item.id])}
+                />
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-[14px]",
+                    itemDone
+                      ? "font-semibold text-foreground"
+                      : "font-medium text-foreground/60",
+                  )}
+                >
+                  {item.title}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
+    </div>
   )
 }

@@ -1,7 +1,15 @@
 import type { Config } from "tailwindcss"
 import tailwindcssAnimate from "tailwindcss-animate"
 
-const withAlpha = (variable: string) => `hsl(var(${variable}) / <alpha-value>)`
+const withAlpha = (variable: string) => `rgb(var(${variable}) / <alpha-value>)`
+
+const systemStack = [
+  "-apple-system",
+  "system-ui",
+  "BlinkMacSystemFont",
+  "Segoe UI",
+  "sans-serif",
+]
 
 const config = {
   darkMode: ["class"],
@@ -16,9 +24,9 @@ const config = {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["Saira Condensed", "Inter", "sans-serif"],
-        mono: ["Spline Sans Mono", "ui-monospace", "monospace"],
+        sans: systemStack,
+        display: systemStack,
+        mono: systemStack,
       },
       colors: {
         border: withAlpha("--border"),
@@ -27,23 +35,31 @@ const config = {
         background: withAlpha("--background"),
         foreground: withAlpha("--foreground"),
         surface: withAlpha("--surface"),
-        structure: withAlpha("--structure"),
+        quiet: withAlpha("--quiet"),
+        "ring-track": withAlpha("--ring-track"),
+        hollow: withAlpha("--hollow"),
         primary: {
           DEFAULT: withAlpha("--primary"),
           foreground: withAlpha("--primary-foreground"),
         },
-        // Split Time signals — semantic, used sparingly.
-        pace: {
-          DEFAULT: withAlpha("--pace"),
-          foreground: withAlpha("--pace-foreground"),
+        // burnt orange — everyday progress
+        working: {
+          DEFAULT: withAlpha("--working"),
+          deep: withAlpha("--working-deep"),
+          text: withAlpha("--working-text"),
+          soft: withAlpha("--working-soft"),
+          foreground: withAlpha("--working-foreground"),
         },
-        stake: {
-          DEFAULT: withAlpha("--stake"),
-          foreground: withAlpha("--stake-foreground"),
+        // deep plum — milestones only
+        reward: {
+          DEFAULT: withAlpha("--reward"),
+          deep: withAlpha("--reward-deep"),
+          soft: withAlpha("--reward-soft"),
+          foreground: withAlpha("--reward-foreground"),
         },
         secondary: {
           DEFAULT: withAlpha("--secondary"),
-          foreground: withAlpha("--secondary-foreground"),
+          foreground: withAlpha("--foreground"),
         },
         destructive: {
           DEFAULT: withAlpha("--destructive"),
@@ -55,21 +71,27 @@ const config = {
         },
         accent: {
           DEFAULT: withAlpha("--accent"),
-          foreground: withAlpha("--accent-foreground"),
+          foreground: withAlpha("--foreground"),
         },
         card: {
           DEFAULT: withAlpha("--card"),
-          foreground: withAlpha("--card-foreground"),
+          foreground: withAlpha("--foreground"),
         },
       },
       borderRadius: {
+        hero: "28px",
+        list: "24px",
+        stat: "22px",
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
-      letterSpacing: {
-        label: "0.08em", // uppercase mono micro-labels (TODAY / BEST / RECORD)
+      boxShadow: {
+        hero: "0 1px 2px rgba(20,20,25,.04), 0 12px 30px rgba(20,20,25,.05)",
+        stat: "0 1px 2px rgba(20,20,25,.04)",
+        list: "0 1px 2px rgba(20,40,25,.04)",
+        badge: "0 1px 2px rgba(20,40,25,.05)",
       },
     },
   },

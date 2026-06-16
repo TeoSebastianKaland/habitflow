@@ -8,20 +8,17 @@ type CompletionButtonProps = {
   label: string
   disabled?: boolean
   size?: "default" | "sm"
-  /** Tailwind classes for the unchecked (idle) border/text — usually habit colour. */
-  idleClassName?: string
 }
 
 const sizes = {
-  default: { box: "h-10 w-10 rounded-md", icon: "h-5 w-5", dot: "h-2 w-2" },
-  sm: { box: "h-6 w-6 rounded", icon: "h-3.5 w-3.5", dot: "h-1.5 w-1.5" },
+  default: { box: "h-10 w-10", icon: "h-[18px] w-[18px]" },
+  sm: { box: "h-6 w-6", icon: "h-3.5 w-3.5" },
 } as const
 
 /**
- * One-tap completion. The visual flips from the parent's optimistic state, so
- * the checkmark draws in the instant you tap — before the network resolves.
- * whileTap gives compositor-thread press feedback; the check uses pathLength
- * (one-shot, never looped).
+ * One-tap completion. Checked = solid burnt-orange disc + white check.
+ * Unchecked = hollow 2px ring (no fill, no glyph). The visual flips from the
+ * parent's optimistic state, so the check draws in the instant you tap.
  */
 export function CompletionButton({
   checked,
@@ -29,7 +26,6 @@ export function CompletionButton({
   label,
   disabled = false,
   size = "default",
-  idleClassName,
 }: CompletionButtonProps) {
   const s = sizes[size]
 
@@ -43,14 +39,14 @@ export function CompletionButton({
       whileTap={{ scale: 0.9 }}
       transition={snappy}
       className={cn(
-        "flex shrink-0 items-center justify-center border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60",
+        "flex shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60",
         s.box,
         checked
-          ? "border-pace bg-pace text-pace-foreground"
-          : (idleClassName ?? "border-border text-muted-foreground"),
+          ? "bg-working text-working-foreground"
+          : "border-2 border-hollow bg-transparent",
       )}
     >
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence initial={false}>
         {checked ? (
           <motion.svg
             key="check"
@@ -73,16 +69,7 @@ export function CompletionButton({
               transition={drawIn}
             />
           </motion.svg>
-        ) : (
-          <motion.span
-            key="dot"
-            className={cn("rounded-full bg-current", s.dot)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.5 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.1 }}
-          />
-        )}
+        ) : null}
       </AnimatePresence>
     </motion.button>
   )

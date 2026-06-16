@@ -13,6 +13,7 @@ import {
   type CelebrationTier,
 } from "@/components/ui/celebration-context"
 import { snappy } from "@/lib/motion"
+import { cn } from "@/lib/utils"
 
 type Celebration = CelebrationRequest & { id: string }
 
@@ -58,18 +59,23 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
               transition={snappy}
               className={
                 current.tier === "large"
-                  ? "rounded-xl border border-pace/40 bg-surface px-8 py-6 text-center shadow-[0_0_0_1px_hsl(var(--pace)/0.15)]"
-                  : "mb-[-40vh] rounded-lg border border-border bg-surface px-5 py-3 text-center"
+                  ? "rounded-hero bg-surface px-8 py-6 text-center shadow-hero ring-1 ring-reward/20"
+                  : "mb-[-40vh] rounded-stat bg-surface px-5 py-3 text-center shadow-stat"
               }
             >
-              <p className="font-mono text-[11px] uppercase tracking-label text-pace">
+              <p
+                className={cn(
+                  "text-[11.5px] font-semibold uppercase tracking-[0.5px]",
+                  current.tier === "large" ? "text-reward" : "text-working",
+                )}
+              >
                 {current.tier === "large" ? "Record" : "Today"}
               </p>
-              <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+              <p className="mt-1 text-[27px] font-bold tabular-nums tracking-[-0.8px]">
                 {current.title}
               </p>
               {current.detail ? (
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-[13.5px] text-foreground/50">
                   {current.detail}
                 </p>
               ) : null}
