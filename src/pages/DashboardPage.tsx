@@ -202,7 +202,7 @@ export function DashboardPage() {
   ])
 
   return (
-    <main className="mx-auto w-full max-w-xl px-5 pb-28 pt-8 sm:pt-10">
+    <main className="mx-auto w-full max-w-xl px-5 pb-28 pt-screen-safe">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[14px] text-foreground/50">{dateLabel}</p>

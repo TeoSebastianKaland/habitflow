@@ -57,7 +57,7 @@ export function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-8 sm:pt-10">
+    <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-screen-safe">
       <div>
         <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
           Preferences

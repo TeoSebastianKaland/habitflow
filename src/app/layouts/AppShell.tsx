@@ -75,7 +75,7 @@ export function AppShell() {
       <Outlet />
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface px-3 pb-3 pt-2 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface px-3 pb-nav-safe pt-2 md:hidden"
         aria-label="Main"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
