@@ -13,6 +13,7 @@ const mockHabit: Habit = {
   color: "teal",
   frequency: "daily",
   scheduleDays: null,
+  reminderTime: null,
   routineType: null,
   position: 0,
   archived: false,

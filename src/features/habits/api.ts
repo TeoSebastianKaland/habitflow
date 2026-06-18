@@ -19,6 +19,8 @@ export type HabitInput = {
   color: string | null
   frequency: HabitFrequency
   scheduleDays: HabitScheduleDay[] | null
+  /** Local "HH:MM" daily reminder time, or null for no reminder. */
+  reminderTime: string | null
   routineType: RoutineType | null
   routineItems: RoutineItemInput[]
 }
@@ -62,6 +64,7 @@ export function mapHabit(row: HabitRow): Habit {
     color: row.color,
     frequency: row.frequency,
     scheduleDays: parseScheduleDays(row.schedule_days),
+    reminderTime: row.reminder_time,
     archived: row.archived,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -103,6 +106,7 @@ export async function createHabit(userId: string, input: HabitInput) {
       color: input.color,
       frequency: input.frequency,
       schedule_days: input.scheduleDays,
+      reminder_time: input.reminderTime,
       routine_type: input.routineType,
     })
     .select()
@@ -143,6 +147,7 @@ export async function updateHabit(habitId: string, input: HabitInput) {
       color: input.color,
       frequency: input.frequency,
       schedule_days: input.scheduleDays,
+      reminder_time: input.reminderTime,
       routine_type: input.routineType,
     })
     .eq("id", habitId)

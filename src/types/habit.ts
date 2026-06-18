@@ -14,6 +14,8 @@ export type Habit = {
   color: string | null
   frequency: HabitFrequency
   scheduleDays: HabitScheduleDay[] | null
+  /** Local "HH:MM" daily reminder time, or null when no reminder is set. */
+  reminderTime: string | null
   archived: boolean
   createdAt: string
   updatedAt: string

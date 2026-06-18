@@ -13,6 +13,11 @@ import {
   type HabitInput,
 } from "@/features/habits/api"
 import { getHabitErrorMessage } from "@/features/habits/errors"
+import {
+  cancelHabitReminder,
+  reminderSupported,
+  syncHabitReminder,
+} from "@/features/habits/notifications"
 import type { Habit, HabitCompletion } from "@/types/habit"
 
 export const habitsQueryKey = ["habits"] as const
@@ -90,6 +95,7 @@ export function useCreateHabit(userId: string | undefined) {
             color: input.color,
             frequency: input.frequency,
             scheduleDays: input.scheduleDays,
+            reminderTime: input.reminderTime,
             archived: false,
             createdAt: now,
             updatedAt: now,
@@ -101,6 +107,8 @@ export function useCreateHabit(userId: string | undefined) {
       return { previousHabits }
     },
     onSuccess: (data) => {
+      // Schedule/cancel against the saved habit (real id + persisted time).
+      void syncHabitReminder(data)
       toast.success(`Habit "${data.title}" created.`)
     },
     onError: (error, _input, context) => {
@@ -135,6 +143,7 @@ export function useUpdateHabit() {
                 color: input.color,
                 frequency: input.frequency,
                 scheduleDays: input.scheduleDays,
+                reminderTime: input.reminderTime,
                 routineType: input.routineType,
                 updatedAt: now,
               }
@@ -145,6 +154,7 @@ export function useUpdateHabit() {
       return { previousHabits }
     },
     onSuccess: (data) => {
+      void syncHabitReminder(data)
       toast.success(`Habit "${data.title}" updated.`)
     },
     onError: (error, _input, context) => {
@@ -221,7 +231,9 @@ export function useDeleteHabit() {
 
       return { previousHabits }
     },
-    onSuccess: () => {
+    onSuccess: (_data, habitId) => {
+      // The habit (and any reminder) is gone; drop its scheduled notification.
+      if (reminderSupported()) void cancelHabitReminder(habitId).catch(() => {})
       toast.success("Habit deleted.")
     },
     onError: (error, _habitId, context) => {

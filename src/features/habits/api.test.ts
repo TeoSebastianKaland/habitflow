@@ -79,6 +79,7 @@ const baseInput: HabitInput = {
   color: null,
   frequency: "daily",
   scheduleDays: null,
+  reminderTime: null,
   routineType: "morning",
   routineItems: [
     { id: "item-keep", title: "Stretch" },

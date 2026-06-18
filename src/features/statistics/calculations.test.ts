@@ -13,6 +13,7 @@ describe("calculations", () => {
       color: null,
       frequency: "daily",
       scheduleDays: null,
+      reminderTime: null,
       archived: false,
       createdAt: "2024-01-01T00:00:00Z",
       updatedAt: "2024-01-01T00:00:00Z",

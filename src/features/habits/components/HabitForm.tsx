@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Check, Loader2, Plus, X } from "lucide-react"
+import { useState } from "react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
@@ -11,6 +12,10 @@ import {
   type HabitColorName,
   type HabitIconName,
 } from "@/features/habits/options"
+import {
+  reminderSupported,
+  requestNotificationPermission,
+} from "@/features/habits/notifications"
 import { getHabitScheduleLabel, weekDays } from "@/features/habits/schedule"
 import type { HabitInput } from "@/features/habits/api"
 import { cn } from "@/lib/utils"
@@ -55,6 +60,8 @@ const habitSchema = z
     ),
     scheduleMode: z.enum(["everyday", "custom"]),
     scheduleDays: z.array(z.number().min(0).max(6)),
+    reminderEnabled: z.boolean(),
+    reminderTime: z.string(),
   })
   .superRefine((values, context) => {
     if (values.scheduleMode === "custom" && values.scheduleDays.length === 0) {
@@ -62,6 +69,14 @@ const habitSchema = z
         code: z.ZodIssueCode.custom,
         message: "Choose at least one day.",
         path: ["scheduleDays"],
+      })
+    }
+
+    if (values.reminderEnabled && !values.reminderTime) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pick a reminder time.",
+        path: ["reminderTime"],
       })
     }
 
@@ -112,6 +127,11 @@ export function HabitForm({
       })),
       scheduleMode: habit?.scheduleDays?.length ? "custom" : "everyday",
       scheduleDays: habit?.scheduleDays ?? [],
+      reminderEnabled: Boolean(habit?.reminderTime),
+      // Stored value may carry seconds ("08:30:00"); the time input wants "HH:MM".
+      reminderTime: habit?.reminderTime
+        ? habit.reminderTime.slice(0, 5)
+        : "09:00",
     },
   })
   const { append, fields, remove } = useFieldArray({
@@ -124,6 +144,32 @@ export function HabitForm({
   const selectedRoutineType = watch("routineType")
   const selectedScheduleMode = watch("scheduleMode")
   const selectedScheduleDays = watch("scheduleDays")
+  const reminderEnabled = watch("reminderEnabled")
+
+  // True once the OS has refused notifications, so we can nudge the user to
+  // re-enable them in Settings. Only meaningful on the native build.
+  const [reminderPermissionDenied, setReminderPermissionDenied] =
+    useState(false)
+
+  // Enabling a reminder is the "first enable" moment, so prompt for permission
+  // here. The time still persists even if permission is denied — it just won't
+  // fire until notifications are turned back on.
+  async function handleReminderToggle(enabled: boolean) {
+    setValue("reminderEnabled", enabled, {
+      shouldDirty: true,
+      shouldValidate: true,
+    })
+
+    if (!enabled) {
+      setReminderPermissionDenied(false)
+      return
+    }
+
+    if (reminderSupported()) {
+      const granted = await requestNotificationPermission()
+      setReminderPermissionDenied(!granted)
+    }
+  }
 
   async function handleValidSubmit(values: HabitFormValues) {
     const scheduleDays =
@@ -140,6 +186,7 @@ export function HabitForm({
       color: values.color,
       frequency: "daily",
       scheduleDays,
+      reminderTime: values.reminderEnabled ? values.reminderTime : null,
       routineType:
         values.routineType === "habit"
           ? null
@@ -390,6 +437,64 @@ export function HabitForm({
             {errors.scheduleDays ? (
               <p className="text-sm text-destructive">
                 {errors.scheduleDays.message}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">Daily reminder</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={isSubmitting}
+            aria-pressed={!reminderEnabled}
+            onClick={() => void handleReminderToggle(false)}
+            className={cn(
+              "rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              !reminderEnabled
+                ? "border-transparent bg-working text-working-foreground shadow-stat"
+                : "border-foreground/10 bg-surface text-foreground hover:bg-quiet",
+            )}
+          >
+            No reminder
+          </button>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            aria-pressed={reminderEnabled}
+            onClick={() => void handleReminderToggle(true)}
+            className={cn(
+              "rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              reminderEnabled
+                ? "border-transparent bg-working text-working-foreground shadow-stat"
+                : "border-foreground/10 bg-surface text-foreground hover:bg-quiet",
+            )}
+          >
+            Remind me daily
+          </button>
+        </div>
+
+        {reminderEnabled ? (
+          <div className="space-y-2">
+            <Label htmlFor="habit-reminder-time">Time</Label>
+            <Input
+              id="habit-reminder-time"
+              type="time"
+              disabled={isSubmitting}
+              aria-invalid={Boolean(errors.reminderTime)}
+              {...register("reminderTime")}
+            />
+            {errors.reminderTime ? (
+              <p className="text-sm text-destructive">
+                {errors.reminderTime.message}
+              </p>
+            ) : null}
+            {reminderPermissionDenied ? (
+              <p className="text-sm text-muted-foreground">
+                Notifications are turned off for HabitFlow. Enable them in iOS
+                Settings to receive this reminder.
               </p>
             ) : null}
           </div>

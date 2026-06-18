@@ -22,6 +22,7 @@ export type Database = {
           icon: string | null
           frequency: "daily" | "weekly"
           schedule_days: number[] | null
+          reminder_time: string | null
           archived: boolean
           created_at: string
           updated_at: string
@@ -38,6 +39,7 @@ export type Database = {
           icon?: string | null
           frequency?: "daily" | "weekly"
           schedule_days?: number[] | null
+          reminder_time?: string | null
           archived?: boolean
           created_at?: string
           updated_at?: string
@@ -54,6 +56,7 @@ export type Database = {
           icon?: string | null
           frequency?: "daily" | "weekly"
           schedule_days?: number[] | null
+          reminder_time?: string | null
           archived?: boolean
           created_at?: string
           updated_at?: string

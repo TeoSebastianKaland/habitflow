@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest"
-import { notificationIdForHabit } from "./notifications"
+import { notificationIdForHabit, parseReminderTime } from "./notifications"
+
+describe("parseReminderTime", () => {
+  it("parses HH:MM from the form", () => {
+    expect(parseReminderTime("08:30")).toEqual({ hour: 8, minute: 30 })
+  })
+
+  it("parses HH:MM:SS as Postgres time round-trips", () => {
+    expect(parseReminderTime("08:30:00")).toEqual({ hour: 8, minute: 30 })
+  })
+
+  it("returns null for empty or invalid input", () => {
+    expect(parseReminderTime(null)).toBeNull()
+    expect(parseReminderTime("")).toBeNull()
+    expect(parseReminderTime("nope")).toBeNull()
+    expect(parseReminderTime("25:00")).toBeNull()
+    expect(parseReminderTime("08:99")).toBeNull()
+  })
+})
 
 describe("notificationIdForHabit", () => {
   it("is deterministic for the same habit id", () => {

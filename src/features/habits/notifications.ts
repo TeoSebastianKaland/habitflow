@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core"
 import {
   LocalNotifications,
   type ScheduleOptions,
@@ -22,6 +23,30 @@ export type ReminderTime = {
   hour: number
   /** 0–59. */
   minute: number
+}
+
+/**
+ * Reminders only do real work inside the native (iOS) shell. On the web build
+ * scheduling is meaningless and would otherwise trigger a browser notification
+ * prompt, so callers gate on this.
+ */
+export function reminderSupported(): boolean {
+  return Capacitor.isNativePlatform()
+}
+
+/**
+ * Parse a stored reminder value into hour/minute. Accepts "HH:MM" (from the
+ * form) and "HH:MM:SS" (Postgres `time` round-trips with seconds). Returns null
+ * for empty/invalid input so callers treat it as "no reminder".
+ */
+export function parseReminderTime(value: string | null): ReminderTime | null {
+  if (!value) return null
+  const match = /^(\d{1,2}):(\d{2})/.exec(value)
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
+  return { hour, minute }
 }
 
 /**
@@ -82,4 +107,28 @@ export async function cancelHabitReminder(habitId: string): Promise<void> {
   await LocalNotifications.cancel({
     notifications: [{ id: notificationIdForHabit(habitId) }],
   })
+}
+
+/**
+ * Reconcile the device's scheduled reminder with a habit's persisted state:
+ * schedule when it has a reminder time, cancel when it doesn't. Call this after
+ * a habit is created or updated. Best-effort and platform-gated — it never
+ * throws into the save flow, so a missing permission or web environment simply
+ * means no notification rather than a failed save.
+ */
+export async function syncHabitReminder(
+  habit: Pick<Habit, "id" | "title" | "reminderTime">,
+): Promise<void> {
+  if (!reminderSupported()) return
+
+  try {
+    const time = parseReminderTime(habit.reminderTime)
+    if (time) {
+      await scheduleHabitReminder(habit, time)
+    } else {
+      await cancelHabitReminder(habit.id)
+    }
+  } catch {
+    // Reminders are a convenience; never let one break creating/editing a habit.
+  }
 }
