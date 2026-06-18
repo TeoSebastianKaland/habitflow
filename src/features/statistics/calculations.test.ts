@@ -46,8 +46,8 @@ describe("calculations", () => {
     it("returns correct number of points", () => {
       const result = buildDailyTrend(mockHabits, [], 7, "2024-01-10")
       expect(result).toHaveLength(7)
-      expect(result[6].dateKey).toBe("2024-01-10")
-      expect(result[0].dateKey).toBe("2024-01-04")
+      expect(result[6]!.dateKey).toBe("2024-01-10")
+      expect(result[0]!.dateKey).toBe("2024-01-04")
     })
 
     it("calculates daily points correctly", () => {
@@ -55,12 +55,12 @@ describe("calculations", () => {
         { id: "c1", habitId: "h1", completedOn: "2024-01-10", completedAt: "" },
       ]
       const result = buildDailyTrend(mockHabits, completions, 7, "2024-01-10")
-      
-      const todayPoint = result.find(p => p.dateKey === "2024-01-10")
+
+      const todayPoint = result.find((p) => p.dateKey === "2024-01-10")
       expect(todayPoint?.completed).toBe(1)
       expect(todayPoint?.expected).toBe(1)
-      
-      const yesterdayPoint = result.find(p => p.dateKey === "2024-01-09")
+
+      const yesterdayPoint = result.find((p) => p.dateKey === "2024-01-09")
       expect(yesterdayPoint?.completed).toBe(0)
       expect(yesterdayPoint?.expected).toBe(1)
     })

@@ -38,7 +38,6 @@ describe("HabitCard", () => {
         habit={mockHabit}
         isCompleted={false}
         streak={mockStreak}
-        isBusy={false}
         onCompletionToggle={() => {}}
       />,
     )
@@ -53,7 +52,6 @@ describe("HabitCard", () => {
         habit={mockHabit}
         isCompleted={false}
         streak={mockStreak}
-        isBusy={false}
         onCompletionToggle={() => {}}
       />,
     )
@@ -68,7 +66,6 @@ describe("HabitCard", () => {
         habit={mockHabit}
         isCompleted={false}
         streak={mockStreak}
-        isBusy={false}
         onCompletionToggle={onToggle}
       />,
     )
@@ -83,7 +80,6 @@ describe("HabitCard", () => {
         habit={mockHabit}
         isCompleted={true}
         streak={mockStreak}
-        isBusy={false}
         onCompletionToggle={() => {}}
       />,
     )
@@ -99,7 +95,6 @@ describe("HabitCard", () => {
         habit={{ ...mockHabit, archived: true }}
         isCompleted={false}
         streak={mockStreak}
-        isBusy={false}
         onCompletionToggle={() => {}}
       />,
     )

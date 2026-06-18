@@ -36,6 +36,19 @@ function requireSupabase() {
   return supabase
 }
 
+/**
+ * Keep only valid weekday indices (0–6). The DB has a CHECK constraint, but a
+ * stray value would otherwise be cast straight into an invalid HabitScheduleDay.
+ * `null` (every day) is preserved as-is.
+ */
+function parseScheduleDays(value: number[] | null): HabitScheduleDay[] | null {
+  if (!value) return null
+  return value.filter(
+    (day): day is HabitScheduleDay =>
+      Number.isInteger(day) && day >= 0 && day <= 6,
+  )
+}
+
 export function mapHabit(row: HabitRow): Habit {
   return {
     id: row.id,
@@ -48,7 +61,7 @@ export function mapHabit(row: HabitRow): Habit {
     icon: row.icon,
     color: row.color,
     frequency: row.frequency,
-    scheduleDays: row.schedule_days as HabitScheduleDay[] | null,
+    scheduleDays: parseScheduleDays(row.schedule_days),
     archived: row.archived,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -143,14 +156,19 @@ export async function updateHabit(habitId: string, input: HabitInput) {
       .map((item) => item.id)
       .filter((id): id is string => Boolean(id))
 
-    // 1. Delete removed routine items
-    const deleteQuery = client
+    // 1. Delete removed routine items. Keep the items the form still
+    //    references; only prune the ones that were removed.
+    let deleteQuery = client
       .from("habits")
       .delete()
       .eq("parent_habit_id", habitId)
 
     if (existingItemIds.length > 0) {
-      void deleteQuery.not("id", "in", `(${existingItemIds.join(",")})`)
+      deleteQuery = deleteQuery.not(
+        "id",
+        "in",
+        `(${existingItemIds.join(",")})`,
+      )
     }
 
     const { error: deleteError } = await deleteQuery
@@ -238,51 +256,46 @@ export async function listHabitCompletionHistory(since?: string) {
   return data.map(mapHabitCompletion)
 }
 
-export async function completeHabit(habitId: string, completedOn: string) {
+/**
+ * Mark one or more habits complete for a day in a single round-trip. Completing
+ * a routine toggles the parent plus every child at once, so batching avoids an
+ * N-row write storm. Idempotent via the (habit_id, completed_on) unique index.
+ */
+export async function completeHabits(habitIds: string[], completedOn: string) {
+  if (habitIds.length === 0) return []
+
   const client = requireSupabase()
+  const completedAt = new Date().toISOString()
   const { data, error } = await client
     .from("habit_completions")
     .upsert(
-      {
+      habitIds.map((habitId) => ({
         habit_id: habitId,
         completed_on: completedOn,
-        completed_at: new Date().toISOString(),
-      },
+        completed_at: completedAt,
+      })),
       { onConflict: "habit_id,completed_on" },
     )
     .select()
-    .single()
 
   if (error) throw error
 
-  return mapHabitCompletion(data)
+  return (data ?? []).map(mapHabitCompletion)
 }
 
-export async function undoHabitCompletion(
-  habitId: string,
+/** Remove a day's completions for one or more habits in a single round-trip. */
+export async function undoHabitCompletions(
+  habitIds: string[],
   completedOn: string,
 ) {
+  if (habitIds.length === 0) return
+
   const client = requireSupabase()
   const { error } = await client
     .from("habit_completions")
     .delete()
-    .eq("habit_id", habitId)
+    .in("habit_id", habitIds)
     .eq("completed_on", completedOn)
 
   if (error) throw error
-}
-
-/**
- * All-time count of the user's completions (RLS-scoped), used to derive XP.
- * Head request — returns the count only, no rows.
- */
-export async function countHabitCompletions() {
-  const client = requireSupabase()
-  const { count, error } = await client
-    .from("habit_completions")
-    .select("*", { count: "exact", head: true })
-
-  if (error) throw error
-
-  return count ?? 0
 }

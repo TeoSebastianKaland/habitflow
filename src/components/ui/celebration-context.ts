@@ -1,11 +1,15 @@
 import { createContext, useContext } from "react"
 
-export type CelebrationTier = "medium" | "large"
+export type CelebrationTier = "medium" | "large" | "reward"
 
 export type CelebrationRequest = {
   tier: CelebrationTier
   title: string
   detail?: string
+  /** Optional label for an action shown under the message (e.g. "View reward"). */
+  actionLabel?: string
+  /** Invoked when the action label is tapped. */
+  onAction?: () => void
 }
 
 export type CelebrationContextValue = {

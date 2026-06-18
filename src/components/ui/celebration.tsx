@@ -12,6 +12,7 @@ import {
   type CelebrationRequest,
   type CelebrationTier,
 } from "@/components/ui/celebration-context"
+import { ConfettiBurst } from "@/features/progress/components/ConfettiBurst"
 import { snappy } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
@@ -20,6 +21,13 @@ type Celebration = CelebrationRequest & { id: string }
 const DISMISS_MS: Record<CelebrationTier, number> = {
   medium: 2400,
   large: 1900,
+  reward: 4600,
+}
+
+const EYEBROW: Record<CelebrationTier, string> = {
+  medium: "Today",
+  large: "Record",
+  reward: "Reward",
 }
 
 /**
@@ -57,27 +65,43 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={snappy}
-              className={
-                current.tier === "large"
-                  ? "rounded-hero bg-surface px-8 py-6 text-center shadow-hero ring-1 ring-reward/20"
-                  : "mb-[-40vh] rounded-stat bg-surface px-5 py-3 text-center shadow-stat"
-              }
+              className={cn(
+                "relative",
+                current.tier === "reward"
+                  ? "pointer-events-auto rounded-hero bg-surface px-9 py-7 text-center shadow-hero ring-1 ring-reward/30"
+                  : current.tier === "large"
+                    ? "rounded-hero bg-surface px-8 py-6 text-center shadow-hero ring-1 ring-reward/20"
+                    : "mb-[-40vh] rounded-stat bg-surface px-5 py-3 text-center shadow-stat",
+              )}
             >
+              {current.tier === "reward" ? <ConfettiBurst /> : null}
               <p
                 className={cn(
-                  "text-[11.5px] font-semibold uppercase tracking-[0.5px]",
-                  current.tier === "large" ? "text-reward" : "text-working",
+                  "relative text-[11.5px] font-semibold uppercase tracking-[0.5px]",
+                  current.tier === "medium" ? "text-working" : "text-reward",
                 )}
               >
-                {current.tier === "large" ? "Record" : "Today"}
+                {EYEBROW[current.tier]}
               </p>
-              <p className="mt-1 text-[27px] font-bold tabular-nums tracking-[-0.8px]">
+              <p className="relative mt-1 text-[27px] font-bold tabular-nums tracking-[-0.8px]">
                 {current.title}
               </p>
               {current.detail ? (
-                <p className="mt-1 text-[13.5px] text-foreground/50">
+                <p className="relative mt-1 text-[13.5px] text-foreground/50">
                   {current.detail}
                 </p>
+              ) : null}
+              {current.actionLabel && current.onAction ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    current.onAction?.()
+                    setCurrent(null)
+                  }}
+                  className="relative mt-4 inline-flex rounded-full bg-reward px-5 py-2 text-[13.5px] font-semibold text-reward-foreground transition active:scale-[0.97]"
+                >
+                  {current.actionLabel}
+                </button>
               ) : null}
             </motion.div>
           ) : null}

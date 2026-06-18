@@ -69,6 +69,19 @@ Users should be able to see:
 
 ---
 
+## Progression & Motivation
+A calm gamification layer that rewards consistency without pressure:
+
+- XP and levels earned from completions (derived, never lost)
+- Protected streaks with freeze tokens that absorb the occasional missed day
+- A "record line" pairing each habit's current run against its all-time best
+- Milestone rewards: rank titles, collectible diplomas, and equippable cosmetics
+- Once-only level-up celebrations
+
+The stance throughout: **reward showing up, never punish absence.**
+
+---
+
 # Product Goals
 
 ## MVP Goals
@@ -94,8 +107,9 @@ Future versions may include:
 - Shared accountability groups
 - Widgets
 - Apple Health / Google Fit integrations
-- Gamification system
 - Smart reminders
+
+(A gamification / progression system is already implemented — see Main Features.)
 
 ---
 
@@ -151,4 +165,12 @@ The app should NOT become:
 - A social media platform
 - A bloated productivity suite
 - A complicated project manager
-- A highly gamified dopamine app
+
+## On Gamification
+
+HabitFlow *does* include a progression layer (XP, levels, streaks, rewards), but
+it is intentionally **calm, not manipulative**. It must never rely on dark
+patterns: no loss or decay, no streak-shaming, no fear-of-missing-out pressure,
+no manufactured urgency. Progression rewards showing up; it never punishes an
+off day. Anything that would make the app feel like a compulsive dopamine loop
+is out of scope.

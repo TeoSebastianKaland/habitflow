@@ -26,12 +26,7 @@ The architecture prioritizes:
 ---
 
 ## Backend
-Recommended:
-
-### Supabase
-or
-
-### Firebase
+- Supabase
 
 ---
 
@@ -54,6 +49,8 @@ src/
 ├── features/
 │   ├── auth/
 │   ├── habits/
+│   ├── dashboard/
+│   ├── progress/        # XP, levels, streaks, rewards, cosmetics
 │   ├── statistics/
 │   └── settings/
 │
@@ -130,6 +127,18 @@ separated.
 
 ---
 
+## 4. Derived State Over Stored State
+
+Prefer computing values from existing data over persisting them. XP, levels, and
+streaks are all derived from `habit_completions` on the client. The database
+stores only what genuinely cannot be re-derived — the highest level already
+celebrated (so a level-up fires once) and which rewards were explicitly claimed.
+
+This keeps the schema small, avoids drift between a stored total and the
+completions it should reflect, and means an undo can never corrupt progression.
+
+---
+
 # State Management
 
 ## Global State
@@ -174,9 +183,14 @@ habits
 - description
 - color
 - icon
-- frequency
+- frequency            -- 'daily' | 'weekly'
+- schedule_days        -- int[] of weekdays (0-6) for custom daily cadence
+- parent_habit_id      -- self-ref; non-null = item inside a routine
+- routine_type         -- 'morning' | 'night' (routine parents only)
+- position             -- ordering within a routine
 - archived
 - created_at
+- updated_at
 ```
 
 ---
@@ -187,8 +201,35 @@ habits
 habit_completions
 - id
 - habit_id
-- completed_at
+- completed_on         -- date key; unique per (habit_id, completed_on)
+- completed_at         -- timestamp of the toggle
+- created_at
 ```
+
+---
+
+## Progression Tables
+
+The progression/gamification layer keeps XP, level, and streaks **derived on the
+client** from `habit_completions`. Only state that cannot be re-derived is
+persisted:
+
+```sql
+progression_state          -- one row per user
+- user_id (pk)
+- last_seen_level          -- monotonic high-water mark; drives once-only level-ups
+- equipped_cosmetic        -- currently equipped cosmetic id, or null
+- updated_at
+
+reward_claims              -- one row per explicitly collected milestone
+- id
+- user_id
+- level                    -- milestone level claimed; unique per (user_id, level)
+- claimed_at
+```
+
+All tables enforce per-user Row Level Security (`auth.uid() = user_id`);
+completion policies are scoped through the parent habit.
 
 ---
 

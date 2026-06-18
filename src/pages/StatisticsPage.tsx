@@ -1,5 +1,7 @@
 import { useMemo } from "react"
+import { Flame, Layers, TrendingUp, Trophy } from "lucide-react"
 import { Card } from "@/components/ui/card"
+import { ErrorBanner } from "@/components/ui/error-banner"
 import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
@@ -41,7 +43,8 @@ export function StatisticsPage() {
   }, [habits])
 
   const completions = useMemo(
-    () => (completionHistoryQuery.isError ? [] : (completionHistoryQuery.data ?? [])),
+    () =>
+      completionHistoryQuery.isError ? [] : (completionHistoryQuery.data ?? []),
     [completionHistoryQuery.data, completionHistoryQuery.isError],
   )
 
@@ -53,12 +56,26 @@ export function StatisticsPage() {
   const streakOverview = useMemo(() => buildStreakOverview(streaks), [streaks])
 
   const weeklySummary = useMemo(
-    () => buildCompletionSummary("Weekly completion", activeHabits, completions, 7, todayKey),
+    () =>
+      buildCompletionSummary(
+        "Weekly completion",
+        activeHabits,
+        completions,
+        7,
+        todayKey,
+      ),
     [activeHabits, completions, todayKey],
   )
 
   const monthlySummary = useMemo(
-    () => buildCompletionSummary("Monthly completion", activeHabits, completions, 30, todayKey),
+    () =>
+      buildCompletionSummary(
+        "Monthly completion",
+        activeHabits,
+        completions,
+        30,
+        todayKey,
+      ),
     [activeHabits, completions, todayKey],
   )
 
@@ -109,9 +126,9 @@ export function StatisticsPage() {
       ) : null}
 
       {error ? (
-        <div className="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-sm text-destructive">
+        <ErrorBanner className="mt-6">
           {getHabitErrorMessage(error)}
-        </div>
+        </ErrorBanner>
       ) : null}
 
       {!isLoading && !error && activeHabits.length === 0 ? (
@@ -137,23 +154,27 @@ export function StatisticsPage() {
             <WeekdayRhythmChart items={weekdayRhythm} />
           </section>
 
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <SummaryCard
+              icon={Flame}
               label="Active streaks"
               value={String(streakOverview.activeStreaks)}
               detail="Habits currently in motion"
             />
             <SummaryCard
+              icon={TrendingUp}
               label="Best current"
               value={String(streakOverview.bestCurrent)}
               detail="Longest active run"
             />
             <SummaryCard
+              icon={Trophy}
               label="Best all-time"
               value={String(streakOverview.bestLongest)}
               detail="Top streak recorded"
             />
             <SummaryCard
+              icon={Layers}
               label="Streak total"
               value={String(streakOverview.currentTotal)}
               detail="Current streaks combined"

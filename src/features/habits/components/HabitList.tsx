@@ -10,7 +10,6 @@ type HabitListProps = {
   routineItemsByHabitId?: Record<string, Habit[]>
   completedHabitIds: Set<string>
   streaks: ProtectedStreakMap
-  isBusy: boolean
   onCompletionToggle: (
     habit: Habit,
     isCompleted: boolean,
@@ -23,7 +22,6 @@ export function HabitList({
   routineItemsByHabitId = {},
   completedHabitIds,
   streaks,
-  isBusy,
   onCompletionToggle,
 }: HabitListProps) {
   if (habits.length === 0) {
@@ -48,7 +46,6 @@ export function HabitList({
             completedHabitIds={completedHabitIds}
             isCompleted={completedHabitIds.has(habit.id)}
             streak={streaks[habit.id] ?? emptyProtectedStreak}
-            isBusy={isBusy}
             onCompletionToggle={onCompletionToggle}
           />
         ))}

@@ -1,13 +1,29 @@
 import {
-  Activity,
   BookOpen,
+  Brain,
   Circle,
+  Droplet,
+  Dumbbell,
   Heart,
+  Leaf,
   type LucideIcon,
+  Moon,
+  PenLine,
   Target,
 } from "lucide-react"
 
-export type HabitIconName = "circle" | "target" | "heart" | "book" | "activity"
+export type HabitIconName =
+  | "circle"
+  | "target"
+  | "heart"
+  | "book"
+  | "activity"
+  | "dumbbell"
+  | "droplet"
+  | "moon"
+  | "leaf"
+  | "pen"
+  | "brain"
 export type HabitColorName = "teal" | "blue" | "rose" | "amber" | "violet"
 
 export const habitIcons: Array<{
@@ -15,64 +31,41 @@ export const habitIcons: Array<{
   label: string
   Icon: LucideIcon
 }> = [
-  { value: "circle", label: "Simple", Icon: Circle },
-  { value: "target", label: "Focus", Icon: Target },
+  { value: "circle", label: "General", Icon: Circle },
+  { value: "target", label: "Goal", Icon: Target },
   { value: "heart", label: "Health", Icon: Heart },
-  { value: "book", label: "Learning", Icon: BookOpen },
-  { value: "activity", label: "Activity", Icon: Activity },
+  { value: "dumbbell", label: "Workout", Icon: Dumbbell },
+  { value: "droplet", label: "Hydrate", Icon: Droplet },
+  { value: "book", label: "Read", Icon: BookOpen },
+  { value: "pen", label: "Journal", Icon: PenLine },
+  { value: "brain", label: "Focus", Icon: Brain },
+  { value: "leaf", label: "Mindful", Icon: Leaf },
+  { value: "moon", label: "Sleep", Icon: Moon },
 ]
 
+// Curated to sit on warm paper alongside the burnt-orange working accent and
+// plum reward — muted, earthy tones, not saturated primaries. `hex` drives the
+// swatch directly so the palette is the single source of truth. Stored value
+// keys are kept stable so existing habits keep their colour.
 export const habitColors: Array<{
   value: HabitColorName
   label: string
-  classes: string
-  swatch: string
-// Lane colours. Kept as a user choice, but rendered as restrained instrument
-// accents (icon-chip tint only) so the app stays on the graphite system and
-// never drifts into multi-pastel "wellness app" cards. Completion is always
-// cobalt; these only tint the idle habit icon.
+  hex: string
 }> = [
-  {
-    value: "teal",
-    label: "Teal",
-    classes:
-      "border-teal-500/25 bg-teal-500/10 text-teal-600 dark:text-teal-300",
-    swatch: "bg-teal-500",
-  },
-  {
-    value: "blue",
-    label: "Blue",
-    classes:
-      "border-blue-500/25 bg-blue-500/10 text-blue-600 dark:text-blue-300",
-    swatch: "bg-blue-500",
-  },
-  {
-    value: "rose",
-    label: "Rose",
-    classes:
-      "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300",
-    swatch: "bg-rose-500",
-  },
-  {
-    value: "amber",
-    label: "Amber",
-    classes:
-      "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-300",
-    swatch: "bg-amber-500",
-  },
-  {
-    value: "violet",
-    label: "Violet",
-    classes:
-      "border-violet-500/25 bg-violet-500/10 text-violet-600 dark:text-violet-300",
-    swatch: "bg-violet-500",
-  },
+  { value: "teal", label: "Sage", hex: "#7C9885" },
+  { value: "blue", label: "Slate", hex: "#6E89A6" },
+  { value: "rose", label: "Clay", hex: "#BD6F76" },
+  { value: "amber", label: "Ochre", hex: "#CDA349" },
+  { value: "violet", label: "Plum", hex: "#7E5A86" },
 ]
 
 export function getHabitIcon(icon: string | null | undefined) {
   return habitIcons.find((item) => item.value === icon)?.Icon ?? Circle
 }
 
+// habitColors is a non-empty literal, so index 0 is always present.
+const defaultHabitColor = habitColors[0]!
+
 export function getHabitColor(color: string | null | undefined) {
-  return habitColors.find((item) => item.value === color) ?? habitColors[0]
+  return habitColors.find((item) => item.value === color) ?? defaultHabitColor
 }

@@ -1,7 +1,17 @@
-import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
-import { getCompletedPeriods, getCreatedDateKey } from "@/features/habits/engine"
+import {
+  addDays,
+  addWeeks,
+  getStartOfWeek,
+  getTodayKey,
+  getWeekKey,
+  parseDateKey,
+} from "@/lib/date"
+import {
+  getCompletedPeriods,
+  getCreatedDateKey,
+} from "@/features/habits/engine"
 import { isHabitScheduledOn } from "@/features/habits/schedule"
-import { calculateHabitStreak } from "@/features/habits/streaks"
+import { isRoutine } from "@/features/habits/routines"
 import type { Habit, HabitCompletion } from "@/types/habit"
 
 /*
@@ -46,54 +56,66 @@ export const emptyProtectedStreak: ProtectedStreak = {
   freezeTokens: 0,
 }
 
-/**
- * Walk every scheduled day from habit creation to today. Completed days
- * extend the run and bank freeze tokens; an uncovered past miss either
- * spends a token (run survives) or ends the run. Today-not-yet-done is
- * "pending", never a break.
- */
-export function calculateProtectedStreak(
-  habit: Habit,
-  completions: HabitCompletion[],
-  todayKey = getTodayKey(),
-): ProtectedStreak {
-  // Weekly habits don't map cleanly onto day-based freezes — fall back to the
-  // plain streak primitive and expose the same shape.
-  if (habit.frequency === "weekly") {
-    const { current, longest } = calculateHabitStreak(
-      habit,
-      completions,
-      todayKey,
-    )
-    const recordToBeat = current >= longest ? Math.max(0, longest - 1) : longest
-    return {
-      current,
-      best: Math.max(current, longest),
-      recordToBeat,
-      isRecord: current > 0 && current >= longest,
-      deltaToRecord: current - Math.max(current, longest),
-      isAtRisk: false,
-      freezeTokens: 0,
-    }
-  }
-
-  const completedSet = getCompletedPeriods(habit, completions)
-  const createdKey = getCreatedDateKey(habit)
-  if (createdKey > todayKey) return emptyProtectedStreak
-
-  let tokens = 0
-  let consecutive = 0 // consecutive completed scheduled days (token earning)
-  let currentRun = 0
-  let bestPastRun = 0 // best of completed (broken) runs, excludes the active one
-
+/** Ordered scheduled day-keys from creation through today (inclusive). */
+function dailyPeriods(habit: Habit, createdKey: string, todayKey: string) {
+  const periods: string[] = []
   for (
     let day = parseDateKey(createdKey);
     getTodayKey(day) <= todayKey;
     day = addDays(day, 1)
   ) {
     const key = getTodayKey(day)
-    if (!isHabitScheduledOn(habit, key)) continue
+    if (isHabitScheduledOn(habit, key)) periods.push(key)
+  }
+  return periods
+}
 
+/** Ordered week-keys (Monday start) from creation through the current week. */
+function weeklyPeriods(createdKey: string, currentWeekKey: string) {
+  const periods: string[] = []
+  for (
+    let week = getStartOfWeek(parseDateKey(createdKey));
+    getWeekKey(week) <= currentWeekKey;
+    week = addWeeks(week, 1)
+  ) {
+    periods.push(getWeekKey(week))
+  }
+  return periods
+}
+
+/**
+ * Walk every scheduled *period* from habit creation to today — a day for daily
+ * habits, an ISO week (Monday start) for weekly habits. Completed periods
+ * extend the run and bank freeze tokens; an uncovered past miss either spends a
+ * token (run survives) or ends the run. The current period, not yet done, is
+ * "pending" — never a break.
+ *
+ * Daily and weekly habits share this single walk, so "current", "best", and the
+ * freeze semantics mean exactly the same thing for both. There is no longer a
+ * separate plain-streak engine, so "longest streak" can't diverge by frequency.
+ * (DAYS_PER_FREEZE counts completed *periods*; for weekly habits that is weeks.)
+ */
+export function calculateProtectedStreak(
+  habit: Habit,
+  completions: HabitCompletion[],
+  todayKey = getTodayKey(),
+): ProtectedStreak {
+  const createdKey = getCreatedDateKey(habit)
+  if (createdKey > todayKey) return emptyProtectedStreak
+
+  const isWeekly = habit.frequency === "weekly"
+  const completedSet = getCompletedPeriods(habit, completions)
+  const currentPeriod = isWeekly ? getWeekKey(parseDateKey(todayKey)) : todayKey
+  const periods = isWeekly
+    ? weeklyPeriods(createdKey, currentPeriod)
+    : dailyPeriods(habit, createdKey, todayKey)
+
+  let tokens = 0
+  let consecutive = 0 // consecutive completed periods (token earning)
+  let currentRun = 0
+  let bestPastRun = 0 // best of completed (broken) runs, excludes the active one
+
+  for (const key of periods) {
     if (completedSet.has(key)) {
       currentRun += 1
       consecutive += 1
@@ -103,7 +125,7 @@ export function calculateProtectedStreak(
       continue
     }
 
-    if (key === todayKey) continue // pending, not a break
+    if (key === currentPeriod) continue // pending, not a break
 
     if (tokens > 0) {
       tokens -= 1 // freeze absorbs the miss; run survives, count holds
@@ -116,16 +138,16 @@ export function calculateProtectedStreak(
   }
 
   const best = Math.max(bestPastRun, currentRun)
+  // Weekly habits are "due" the whole current week; daily habits only on a
+  // scheduled day.
+  const dueNow = isWeekly || isHabitScheduledOn(habit, todayKey)
   return {
     current: currentRun,
     best,
     recordToBeat: bestPastRun,
     isRecord: currentRun > 0 && currentRun > bestPastRun,
     deltaToRecord: currentRun - best,
-    isAtRisk:
-      currentRun > 0 &&
-      isHabitScheduledOn(habit, todayKey) &&
-      !completedSet.has(todayKey),
+    isAtRisk: currentRun > 0 && dueNow && !completedSet.has(currentPeriod),
     freezeTokens: tokens,
   }
 }
@@ -157,7 +179,9 @@ export function calculateProtectedStreaks(
 
 /** The largest milestone a streak has just reached exactly, else null. */
 export function getStreakMilestone(streak: number): number | null {
-  return STREAK_MILESTONES.includes(streak as (typeof STREAK_MILESTONES)[number])
+  return STREAK_MILESTONES.includes(
+    streak as (typeof STREAK_MILESTONES)[number],
+  )
     ? streak
     : null
 }
@@ -175,6 +199,26 @@ export type LevelProgress = {
   xpToNext: number
 }
 
+/**
+ * All-time completion count that should drive XP.
+ *
+ * Completing a routine writes an aggregate completion row for the parent *and*
+ * one for every child item, so counting raw rows inflates a routine user's XP
+ * several-fold. We exclude routine-parent rows and count only the habits a user
+ * actually performs: standalone habits and individual routine items.
+ */
+export function countXpEligibleCompletions(
+  habits: Habit[],
+  completions: HabitCompletion[],
+) {
+  const routineParentIds = new Set(
+    habits.filter(isRoutine).map((habit) => habit.id),
+  )
+  return completions.filter(
+    (completion) => !routineParentIds.has(completion.habitId),
+  ).length
+}
+
 export function xpFromCompletionCount(count: number) {
   return Math.max(0, count) * XP_PER_COMPLETION
 }
@@ -183,6 +227,9 @@ export function levelFromXp(xp: number) {
   return Math.max(1, Math.floor(Math.sqrt(Math.max(0, xp) / 50)))
 }
 
+// Cumulative XP at which a level begins. Level 1 starts at 0; thereafter the
+// curve is 50·L². The single source of truth for both the current level's
+// floor and the next level's floor (the current level's ceiling).
 function levelStartXp(level: number) {
   return level <= 1 ? 0 : 50 * level * level
 }
@@ -191,7 +238,7 @@ export function getLevelProgress(xp: number): LevelProgress {
   const safeXp = Math.max(0, xp)
   const level = levelFromXp(safeXp)
   const start = levelStartXp(level)
-  const end = 50 * (level + 1) * (level + 1)
+  const end = levelStartXp(level + 1)
   const levelSpan = end - start
   const intoLevel = safeXp - start
   return {
@@ -202,4 +249,12 @@ export function getLevelProgress(xp: number): LevelProgress {
     ratio: levelSpan > 0 ? Math.min(1, intoLevel / levelSpan) : 0,
     xpToNext: Math.max(0, end - safeXp),
   }
+}
+
+/**
+ * Completions still owed to reach the next level — the unit users actually
+ * feel ("3 more check-offs"), since each completion is worth XP_PER_COMPLETION.
+ */
+export function completionsToNextLevel(progress: LevelProgress) {
+  return Math.ceil(progress.xpToNext / XP_PER_COMPLETION)
 }

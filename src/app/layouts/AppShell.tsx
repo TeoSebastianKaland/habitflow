@@ -48,7 +48,9 @@ export function AppShell() {
                 className={({ isActive }) =>
                   cn(
                     "inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors hover:bg-quiet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isActive ? "bg-quiet text-foreground" : "text-foreground/50",
+                    isActive
+                      ? "bg-quiet text-foreground"
+                      : "text-foreground/50",
                   )
                 }
               >
@@ -85,7 +87,9 @@ export function AppShell() {
               className={({ isActive }) =>
                 cn(
                   "flex h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isActive ? "text-working" : "text-foreground/[0.34]",
+                  // Inactive labels were too faint for AA on the warm-paper bar;
+                  // /55 keeps them legible while active stays the working accent.
+                  isActive ? "text-working" : "text-foreground/55",
                 )
               }
             >

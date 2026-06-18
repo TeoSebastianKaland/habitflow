@@ -77,6 +77,17 @@ As a user, I want to:
 
 ---
 
+## Progression & Motivation
+As a user, I want to:
+
+- Earn XP and level up as I complete habits
+- Keep a protected streak that survives the occasional missed day
+- See my all-time best streak (my "record") next to my current run
+- Unlock rank titles, diplomas, and cosmetics at milestones
+- Be celebrated for showing up — never punished for an off day
+
+---
+
 # Core Features
 
 ## 1. Authentication
@@ -87,8 +98,7 @@ Features:
 - Logout
 - Protected routes
 
-Recommended:
-- Firebase Auth or Supabase Auth
+- Supabase Auth
 
 ---
 
@@ -154,6 +164,50 @@ Statistics page should include:
 
 ---
 
+## 6. Progression & Gamification
+
+A motivation layer that sits on top of the core tracker. It is deliberately
+**calm and non-punitive** — the guiding stance is *"reward showing up, never
+punish absence."* Nothing here can decay, demote, or be lost.
+
+### XP & Levels
+- Every completion is worth a fixed amount of XP (currently `10`).
+- XP is **derived** from the all-time completion count — it is never stored and
+  only ever grows.
+- Level is `floor(sqrt(xp / 50))`, so reaching level *L* costs `5·L²`
+  completions. Early levels are dense (quick early wins); later ones stretch out.
+- The dashboard shows the current level, progress to the next level, and
+  "X more check-offs to level up."
+
+### Protected Streaks ("Record Line")
+- Each habit's **all-time best** streak is the permanent record; the **current
+  run** is the live challenger chasing it.
+- **Freeze tokens**: the user banks 1 token per 7 consecutive completed days
+  (capped at 2). A missed day spends a token and the run survives, instead of
+  resetting to zero.
+- Today's habit, not yet done, is "pending" — a gentle nudge, never a break.
+- Weekly habits fall back to a plain streak model.
+
+### Milestone Reward Ladder
+- Milestones at levels **2, 3, 5, 7, 10, 15, 20**, each granting one of:
+  - a **rank title** (Newcomer → First Steps → … → Unstoppable), awarded
+    automatically;
+  - a **diploma** — a collectible certificate engraved with a motivational
+    quote, explicitly claimed by the user;
+  - a **cosmetic** — an equippable aura on the level badge (Ember Ring, Gilded
+    Frame, Plum Halo) shown across the dashboard.
+- Streak milestones at **7, 30, 100, 365 days** trigger a celebration.
+
+### Celebrations
+- A level-up fires **exactly once** per level crossed (tracked by a monotonic
+  high-water mark) — a later un-complete can never re-fire it or lower a level.
+- New users are baselined silently; levels earned before this feature existed
+  are not retroactively celebrated.
+- Milestone level-ups get a full centered reward overlay (confetti + claim CTA);
+  ordinary level-ups get a subtle toast — never both.
+
+---
+
 # Pages
 
 ## Public
@@ -203,13 +257,7 @@ The app should:
 ---
 
 ## Backend
-Recommended:
-
-### Option 1
-Supabase
-
-### Option 2
-Firebase
+- Supabase
 
 ---
 

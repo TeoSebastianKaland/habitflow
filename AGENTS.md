@@ -158,6 +158,21 @@ UI inspiration:
 
 ---
 
+# Progression Layer
+
+`src/features/progress/` holds the gamification layer: XP, levels, protected
+streaks, milestone rewards, diplomas, and cosmetics. Rules when touching it:
+
+- **Derive, don't store.** XP/level/streaks are computed from
+  `habit_completions`. Only persist what cannot be re-derived (see
+  `ARCHITECTURE.md` › Progression Tables).
+- **Calm, not manipulative.** Reward showing up; never punish absence. No loss,
+  decay, or streak-shaming.
+- **Palette discipline.** Keep stat surfaces neutral; reserve colour for
+  progress and milestones (the `working` / `reward` token families only).
+
+---
+
 # Current Priority
 
 Current focus:

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   calculateProtectedStreak,
+  countXpEligibleCompletions,
   getLevelProgress,
   getStreakMilestone,
   levelFromXp,
@@ -34,8 +35,9 @@ const done = (dates: string[]): HabitCompletion[] =>
   }))
 
 const days = (start: number, end: number) =>
-  Array.from({ length: end - start + 1 }, (_, i) =>
-    `2024-01-${String(start + i).padStart(2, "0")}`,
+  Array.from(
+    { length: end - start + 1 },
+    (_, i) => `2024-01-${String(start + i).padStart(2, "0")}`,
   )
 
 describe("calculateProtectedStreak", () => {
@@ -48,7 +50,11 @@ describe("calculateProtectedStreak", () => {
   })
 
   it("counts a clean run and flags it as a new record", () => {
-    const result = calculateProtectedStreak(habit, done(days(8, 10)), "2024-01-10")
+    const result = calculateProtectedStreak(
+      habit,
+      done(days(8, 10)),
+      "2024-01-10",
+    )
     expect(result.current).toBe(3)
     expect(result.best).toBe(3)
     expect(result.recordToBeat).toBe(0)
@@ -76,9 +82,55 @@ describe("calculateProtectedStreak", () => {
   })
 
   it("treats today-not-yet-done as at-risk, not a break", () => {
-    const result = calculateProtectedStreak(habit, done(days(1, 2)), "2024-01-03")
+    const result = calculateProtectedStreak(
+      habit,
+      done(days(1, 2)),
+      "2024-01-03",
+    )
     expect(result.current).toBe(2)
     expect(result.isAtRisk).toBe(true)
+  })
+
+  // Regression: a frozen miss resets the token-earning counter, so tokens must
+  // be able to re-accumulate from scratch after one is spent. Previously
+  // untested — the only freeze tests covered a single earn/spend cycle.
+  it("re-earns a freeze token after spending one", () => {
+    // Jan 1–7 earn token #1; Jan 8 missed (token spent); Jan 9–15 earn token #2.
+    const completions = done([...days(1, 7), ...days(9, 15)])
+    const result = calculateProtectedStreak(habit, completions, "2024-01-15")
+    expect(result.current).toBe(14) // run survived the freeze, never reset
+    expect(result.freezeTokens).toBe(1) // a fresh token earned after the spend
+  })
+})
+
+describe("calculateProtectedStreak — weekly", () => {
+  const weekly: Habit = { ...habit, frequency: "weekly" }
+
+  // Migrated from the retired plain-streak engine: weekly habits now run on the
+  // same freeze-protected walk, so "longest"/best no longer diverges from daily.
+  it("counts consecutive completed weeks", () => {
+    // Completed in the week of Jan 1 and the week of Jan 8; today in week of Jan 8.
+    const result = calculateProtectedStreak(
+      weekly,
+      done(["2024-01-03", "2024-01-10"]),
+      "2024-01-10",
+    )
+    expect(result.current).toBe(2)
+    expect(result.best).toBe(2)
+    expect(result.isRecord).toBe(true)
+  })
+
+  it("breaks on an uncovered missed week but keeps the past best", () => {
+    // Weeks of Jan 1 and Jan 8 done, week of Jan 15 missed, week of Jan 22 done.
+    const result = calculateProtectedStreak(
+      weekly,
+      done(["2024-01-01", "2024-01-08", "2024-01-22"]),
+      "2024-01-22",
+    )
+    expect(result.current).toBe(1)
+    expect(result.best).toBe(2)
+    expect(result.recordToBeat).toBe(2)
+    expect(result.isRecord).toBe(false)
   })
 })
 
@@ -103,6 +155,54 @@ describe("xp & levels", () => {
     const mid = getLevelProgress(100) // level 1, range [0, 200)
     expect(mid.level).toBe(1)
     expect(mid.ratio).toBeCloseTo(0.5)
+  })
+})
+
+describe("countXpEligibleCompletions", () => {
+  const makeHabit = (over: Partial<Habit>): Habit => ({
+    ...habit,
+    ...over,
+  })
+
+  const completion = (
+    habitId: string,
+    completedOn: string,
+  ): HabitCompletion => ({
+    id: `${habitId}-${completedOn}`,
+    habitId,
+    completedOn,
+    completedAt: "",
+  })
+
+  // Regression: completing a routine writes an aggregate row for the parent
+  // *and* one per child item. Counting raw rows inflated XP/level ~Nx for any
+  // user with routines. Parent rows must be excluded from the XP count.
+  it("excludes routine-parent completion rows", () => {
+    const habits = [
+      makeHabit({ id: "routine", routineType: "morning", parentHabitId: null }),
+      makeHabit({ id: "item-1", parentHabitId: "routine" }),
+      makeHabit({ id: "item-2", parentHabitId: "routine" }),
+      makeHabit({ id: "solo", parentHabitId: null, routineType: null }),
+    ]
+    // One day: the routine toggle logged parent + 2 items, plus the solo habit.
+    const completions = [
+      completion("routine", "2024-01-01"),
+      completion("item-1", "2024-01-01"),
+      completion("item-2", "2024-01-01"),
+      completion("solo", "2024-01-01"),
+    ]
+
+    // 4 raw rows, but the parent is an aggregate — 3 real units of work.
+    expect(countXpEligibleCompletions(habits, completions)).toBe(3)
+  })
+
+  it("counts every completion when there are no routines", () => {
+    const habits = [makeHabit({ id: "solo", routineType: null })]
+    const completions = [
+      completion("solo", "2024-01-01"),
+      completion("solo", "2024-01-02"),
+    ]
+    expect(countXpEligibleCompletions(habits, completions)).toBe(2)
   })
 })
 

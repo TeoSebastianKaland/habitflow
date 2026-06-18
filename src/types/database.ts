@@ -107,6 +107,64 @@ export type Database = {
           },
         ]
       }
+      progression_state: {
+        Row: {
+          user_id: string
+          last_seen_level: number
+          equipped_cosmetic: string | null
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          last_seen_level?: number
+          equipped_cosmetic?: string | null
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          last_seen_level?: number
+          equipped_cosmetic?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progression_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_claims: {
+        Row: {
+          id: string
+          user_id: string
+          level: number
+          claimed_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          level: number
+          claimed_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          level?: number
+          claimed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: Record<string, never>
     Functions: Record<string, never>

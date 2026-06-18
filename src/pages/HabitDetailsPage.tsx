@@ -10,9 +10,16 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { ErrorBanner } from "@/components/ui/error-banner"
 import { HabitDialog } from "@/features/habits/components/HabitDialog"
 import type { HabitInput } from "@/features/habits/api"
-import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
+import { addDays, getStartOfWeek, getTodayKey, parseDateKey } from "@/lib/date"
+import {
+  buildScheduledRate,
+  getCompletionKeySet,
+  getRollingRate,
+} from "@/lib/calendar"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useDeleteHabit,
@@ -32,7 +39,7 @@ import {
 } from "@/features/habits/progression"
 import { routes } from "@/lib/constants/routes"
 import { cn } from "@/lib/utils"
-import type { Habit, HabitCompletion } from "@/types/habit"
+import type { Habit } from "@/types/habit"
 
 const monthFormatter = new Intl.DateTimeFormat("en", {
   month: "long",
@@ -55,9 +62,7 @@ type MonthDay = {
 function getMonthGrid(monthDate: Date) {
   const firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1)
   const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0)
-  const firstWeekday = firstDay.getDay()
-  const startOffset = firstWeekday === 0 ? -6 : 1 - firstWeekday
-  const startDate = addDays(firstDay, startOffset)
+  const startDate = getStartOfWeek(firstDay)
   const grid: MonthDay[] = []
 
   for (let index = 0; index < 42; index += 1) {
@@ -74,6 +79,7 @@ function getMonthGrid(monthDate: Date) {
   const lastVisibleDay = grid[grid.length - 1]
 
   if (
+    lastVisibleDay &&
     lastVisibleDay.date > lastDay &&
     grid.slice(35).every((day) => !day.isCurrentMonth)
   ) {
@@ -83,80 +89,58 @@ function getMonthGrid(monthDate: Date) {
   return grid
 }
 
-function getCompletedKeys(habit: Habit, completions: HabitCompletion[]) {
-  return new Set(
-    completions
-      .filter((completion) => completion.habitId === habit.id)
-      .map((completion) => completion.completedOn),
-  )
-}
-
-function buildHabitRate(
-  habit: Habit,
-  completionKeys: Set<string>,
-  startKey: string,
-  endKey: string,
-) {
-  let expected = 0
-  let completed = 0
-
-  for (
-    let date = parseDateKey(startKey);
-    getTodayKey(date) <= endKey;
-    date = addDays(date, 1)
-  ) {
-    const dateKey = getTodayKey(date)
-
-    if (!isHabitScheduledOn(habit, dateKey)) continue
-
-    expected += 1
-
-    if (completionKeys.has(dateKey)) {
-      completed += 1
-    }
-  }
-
-  return {
-    completed,
-    expected,
-    percentage: expected > 0 ? Math.round((completed / expected) * 100) : 0,
-  }
-}
-
-function getRollingRate(
-  habit: Habit,
-  completionKeys: Set<string>,
-  dayCount: number,
-  todayKey: string,
-) {
-  const startKey = getTodayKey(addDays(parseDateKey(todayKey), -(dayCount - 1)))
-
-  return buildHabitRate(habit, completionKeys, startKey, todayKey)
-}
-
-type StatCardProps = {
+type StatItemProps = {
   label: string
   value: string | number
   detail: string
   accentClassName?: string
 }
 
-function StatCard({ accentClassName, detail, label, value }: StatCardProps) {
+// One cell in the compact monthly strip — three of these share a single card,
+// split by hairline dividers instead of living in three separate boxes.
+function StatItem({ accentClassName, detail, label, value }: StatItemProps) {
   return (
-    <Card className="rounded-stat border-0 p-3.5 shadow-stat">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
+    <div className="px-2 py-2 text-center">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.4px] text-foreground/45">
         {label}
       </p>
       <p
         className={cn(
-          "mt-1.5 text-[25px] font-bold leading-none tabular-nums tracking-[-0.8px]",
+          "mt-1.5 text-[22px] font-bold leading-none tabular-nums tracking-[-0.6px]",
           accentClassName,
         )}
       >
         {value}
       </p>
-      <p className="mt-1.5 text-[12px] text-foreground/50">{detail}</p>
-    </Card>
+      <p className="mt-1 text-[11px] text-foreground/45">{detail}</p>
+    </div>
+  )
+}
+
+// One window of the success-rate block: label, a working-orange track bar so
+// the three windows compare at a glance, then the percentage.
+function SuccessRateRow({
+  label,
+  percentage,
+}: {
+  label: string
+  percentage: number
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/45">
+        {label}
+      </span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-quiet">
+        <div
+          className="h-full rounded-full bg-working"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+      <span className="w-10 shrink-0 text-right text-[14px] font-bold tabular-nums tracking-[-0.3px]">
+        {percentage}%
+      </span>
+    </div>
   )
 }
 
@@ -176,9 +160,7 @@ export function HabitDetailsPage() {
   )
   const completions = useMemo(
     () =>
-      completionHistoryQuery.isError
-        ? []
-        : (completionHistoryQuery.data ?? []),
+      completionHistoryQuery.isError ? [] : (completionHistoryQuery.data ?? []),
     [completionHistoryQuery.isError, completionHistoryQuery.data],
   )
   const habit = habits.find((item) => item.id === id)
@@ -203,7 +185,7 @@ export function HabitDetailsPage() {
     [completions, habitId],
   )
   const completionKeys = useMemo(
-    () => (habit ? getCompletedKeys(habit, completions) : new Set<string>()),
+    () => (habit ? getCompletionKeySet(habit, completions) : new Set<string>()),
     [habit, completions],
   )
   const monthGrid = useMemo(() => getMonthGrid(visibleMonth), [visibleMonth])
@@ -229,7 +211,7 @@ export function HabitDetailsPage() {
     const lastMonthKey = getTodayKey(
       new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0),
     )
-    const mRate = buildHabitRate(
+    const mRate = buildScheduledRate(
       habit,
       completionKeys,
       firstMonthKey,
@@ -265,18 +247,23 @@ export function HabitDetailsPage() {
     }
   }
 
+  // The delete button opens the confirm dialog; the delete fires on confirm.
+  const [habitPendingDelete, setHabitPendingDelete] = useState<Habit | null>(
+    null,
+  )
+
   function handleDelete(selectedHabit: Habit) {
-    const confirmed = window.confirm(
-      `Delete "${selectedHabit.title}"? This also removes its completion history.`,
-    )
+    setHabitPendingDelete(selectedHabit)
+  }
 
-    if (!confirmed) return
-
+  function confirmDelete() {
+    if (!habitPendingDelete) return
     setActionError(null)
-    deleteHabit.mutate(selectedHabit.id, {
+    deleteHabit.mutate(habitPendingDelete.id, {
       onSuccess: () => navigate(routes.newHabit, { replace: true }),
       onError: (error) => setActionError(getHabitErrorMessage(error)),
     })
+    setHabitPendingDelete(null)
   }
 
   function changeMonth(amount: number) {
@@ -410,7 +397,7 @@ export function HabitDetailsPage() {
                 streak.isRecord ? "text-working-text" : "text-foreground/50",
               )}
             >
-              {streak.current}d current
+              {streak.current}-day streak
             </span>
             <span
               className={cn(
@@ -422,7 +409,7 @@ export function HabitDetailsPage() {
               {streak.isRecord
                 ? "new best"
                 : streak.recordToBeat > 0
-                  ? `record ${streak.recordToBeat}d`
+                  ? `best ${streak.recordToBeat} days`
                   : "first run"}
             </span>
           </div>
@@ -430,12 +417,10 @@ export function HabitDetailsPage() {
       </header>
 
       {actionError ? (
-        <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {actionError}
-        </div>
+        <ErrorBanner className="mt-4">{actionError}</ErrorBanner>
       ) : null}
 
-      <Card className="mt-6 rounded-hero border-0 p-4 shadow-stat sm:p-6">
+      <Card className="mt-6 rounded-hero border-0 p-4 shadow-stat">
         <div className="flex items-center justify-between gap-3">
           <Button
             type="button"
@@ -460,7 +445,7 @@ export function HabitDetailsPage() {
           </Button>
         </div>
 
-        <div className="mt-6 grid grid-cols-7 gap-2 text-center">
+        <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
           {weekDays.map((day) => (
             <p
               key={day.value}
@@ -471,7 +456,7 @@ export function HabitDetailsPage() {
           ))}
         </div>
 
-        <div className="mt-3 grid grid-cols-7 gap-2">
+        <div className="mt-1.5 grid grid-cols-7 gap-1.5">
           {monthGrid.map((day) => {
             const isScheduled = isHabitScheduledOn(habit, day.dateKey)
             const isCompleted = completionKeys.has(day.dateKey)
@@ -482,7 +467,7 @@ export function HabitDetailsPage() {
               <div
                 key={day.dateKey}
                 className={cn(
-                  "flex aspect-square items-center justify-center rounded-md border text-sm font-semibold tabular-nums sm:text-base",
+                  "flex aspect-square items-center justify-center rounded-lg border text-[13px] font-semibold tabular-nums",
                   isCompleted
                     ? cn("border-transparent", accent.solid)
                     : isToday
@@ -520,38 +505,43 @@ export function HabitDetailsPage() {
         </div>
       </Card>
 
-      <section
-        className="mt-4 grid gap-3 sm:grid-cols-3"
+      <Card
+        className="mt-4 rounded-stat border-0 shadow-stat"
         aria-label="Monthly stats"
       >
-        <StatCard
-          label="This month"
-          value={`${monthRate.completed}/${monthRate.expected}`}
-          detail="days completed"
-        />
-        <StatCard
-          label="Current streak"
-          value={streak.current}
-          detail="days"
-          accentClassName={streak.isRecord ? "text-working-text" : undefined}
-        />
-        <StatCard label="Record" value={streak.best} detail="days" />
-      </section>
+        <div className="grid grid-cols-3 divide-x divide-foreground/[0.07] p-1.5">
+          <StatItem
+            label="This month"
+            value={`${monthRate.completed}/${monthRate.expected}`}
+            detail="completed"
+          />
+          <StatItem
+            label="Streak"
+            value={streak.current}
+            detail={streak.current === 1 ? "day" : "days"}
+            accentClassName={streak.isRecord ? "text-working-text" : undefined}
+          />
+          <StatItem
+            label="Record"
+            value={streak.best}
+            detail={streak.best === 1 ? "day" : "days"}
+          />
+        </div>
+      </Card>
 
-      <section className="mt-8">
-        <h2 className="text-[18px] font-bold tracking-[-0.4px]">
+      <section className="mt-5">
+        <h2 className="text-[16px] font-bold tracking-[-0.3px]">
           Success rate
         </h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <Card className="mt-2.5 space-y-3 rounded-stat border-0 p-4 shadow-stat">
           {rollingRates.map(({ label, rate }) => (
-            <StatCard
+            <SuccessRateRow
               key={label}
               label={label}
-              value={`${rate.percentage}%`}
-              detail="success"
+              percentage={rate.percentage}
             />
           ))}
-        </div>
+        </Card>
       </section>
 
       {isMutating ? (
@@ -560,6 +550,25 @@ export function HabitDetailsPage() {
           Saving changes
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={habitPendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setHabitPendingDelete(null)
+        }}
+        tone="destructive"
+        icon={<Trash2 className="h-5 w-5" />}
+        title={
+          habitPendingDelete
+            ? `Delete “${habitPendingDelete.title}”?`
+            : "Delete habit?"
+        }
+        description="This permanently removes the habit and its completion history. This can't be undone."
+        confirmLabel="Delete habit"
+        cancelLabel="Cancel"
+        isPending={deleteHabit.isPending}
+        onConfirm={confirmDelete}
+      />
     </main>
   )
 }

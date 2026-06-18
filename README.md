@@ -8,7 +8,8 @@ A modern habit tracking application built to help users stay consistent and buil
 
 - Create custom habits
 - Track daily completions
-- Build streaks
+- Build streaks (with freeze-token protection)
+- Earn XP, levels, and milestone rewards
 - View statistics
 - Responsive design
 - Dark mode
@@ -26,7 +27,7 @@ A modern habit tracking application built to help users stay consistent and buil
 - shadcn/ui
 
 ## Backend
-- Supabase or Firebase
+- Supabase
 
 ## State Management
 - Zustand
@@ -68,14 +69,6 @@ Example:
 ```env
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
-```
-
-or
-
-```env
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
 ```
 
 ---

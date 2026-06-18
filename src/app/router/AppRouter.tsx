@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from "react"
 import { createBrowserRouter, RouterProvider } from "react-router-dom"
 import { AppShell } from "@/app/layouts/AppShell"
 import { MainLayout } from "@/app/layouts/MainLayout"
+import { RouteErrorBoundary } from "@/app/router/RouteErrorBoundary"
 import { ProtectedRoute, PublicOnlyRoute } from "@/features/auth"
 
 const DashboardPage = lazy(() =>
@@ -63,20 +64,28 @@ function withSuspense(page: ReactNode) {
   return <Suspense fallback={<PageLoader />}>{page}</Suspense>
 }
 
+// A leaf route carries its own errorElement so a render error is caught inside
+// the surrounding layout's <Outlet /> — the app shell and its navigation stay
+// mounted instead of the whole tree blanking out.
+function leaf(path: string, page: ReactNode) {
+  return {
+    path,
+    element: withSuspense(page),
+    errorElement: <RouteErrorBoundary />,
+  }
+}
+
 const router = createBrowserRouter([
   {
     element: <MainLayout />,
     children: [
-      { path: "/", element: withSuspense(<LandingPage />) },
-      {
-        path: "/reset-password",
-        element: withSuspense(<ResetPasswordPage />),
-      },
+      leaf("/", <LandingPage />),
+      leaf("/reset-password", <ResetPasswordPage />),
       {
         element: <PublicOnlyRoute />,
         children: [
-          { path: "/login", element: withSuspense(<LoginPage />) },
-          { path: "/register", element: withSuspense(<RegisterPage />) },
+          leaf("/login", <LoginPage />),
+          leaf("/register", <RegisterPage />),
         ],
       },
       {
@@ -85,26 +94,11 @@ const router = createBrowserRouter([
           {
             element: <AppShell />,
             children: [
-              {
-                path: "/dashboard",
-                element: withSuspense(<DashboardPage />),
-              },
-              {
-                path: "/habits/new",
-                element: withSuspense(<NewHabitPage />),
-              },
-              {
-                path: "/habits/:id",
-                element: withSuspense(<HabitDetailsPage />),
-              },
-              {
-                path: "/statistics",
-                element: withSuspense(<StatisticsPage />),
-              },
-              {
-                path: "/settings",
-                element: withSuspense(<SettingsPage />),
-              },
+              leaf("/dashboard", <DashboardPage />),
+              leaf("/habits/new", <NewHabitPage />),
+              leaf("/habits/:id", <HabitDetailsPage />),
+              leaf("/statistics", <StatisticsPage />),
+              leaf("/settings", <SettingsPage />),
             ],
           },
         ],

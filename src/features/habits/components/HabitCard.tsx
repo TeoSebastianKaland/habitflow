@@ -12,7 +12,6 @@ type HabitCardProps = {
   completedHabitIds?: Set<string>
   isCompleted: boolean
   streak: ProtectedStreak
-  isBusy: boolean
   onCompletionToggle: (
     habit: Habit,
     isCompleted: boolean,
@@ -45,7 +44,6 @@ export function HabitCard({
   completedHabitIds = new Set<string>(),
   isCompleted,
   streak,
-  isBusy,
   onCompletionToggle,
 }: HabitCardProps) {
   const routineLabel = getRoutineLabel(habit)
@@ -65,7 +63,7 @@ export function HabitCard({
       <div className="flex items-center gap-3.5">
         <CompletionButton
           checked={isCompleted}
-          disabled={isBusy || habit.archived}
+          disabled={habit.archived}
           label={
             isCompleted
               ? `Undo completion for ${habit.title}`
@@ -107,7 +105,6 @@ export function HabitCard({
                 <CompletionButton
                   size="sm"
                   checked={itemDone}
-                  disabled={isBusy}
                   label={
                     itemDone
                       ? `Undo ${item.title}`

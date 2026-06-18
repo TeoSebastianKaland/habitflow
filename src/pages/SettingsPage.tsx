@@ -1,75 +1,49 @@
-import { Check, Loader2, LogOut, Mail, Monitor, Moon, Sun } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { AuthMessage } from "@/components/ui/auth-message"
-import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { useAuth } from "@/features/auth"
+import {
+  useHabitCompletionHistory,
+  useHabits,
+} from "@/features/habits/hooks/useHabits"
+import {
+  countXpEligibleCompletions,
+  getLevelProgress,
+  xpFromCompletionCount,
+} from "@/features/habits/progression"
+import { getTopLevelHabits } from "@/features/habits/routines"
+import { CosmeticCabinet } from "@/features/progress/components/CosmeticCabinet"
+import { DiplomaCabinet } from "@/features/progress/components/DiplomaCabinet"
+import { AccountActions } from "@/features/settings/components/AccountActions"
+import { JourneyStats } from "@/features/settings/components/JourneyStats"
+import { PasswordSection } from "@/features/settings/components/PasswordSection"
+import { ProfileCard } from "@/features/settings/components/ProfileCard"
+import { SettingsSection } from "@/features/settings/components/SettingsSection"
+import { ThemeToggle } from "@/features/settings/components/ThemeToggle"
 import { routes } from "@/lib/constants/routes"
-import { cn } from "@/lib/utils"
-import { type Theme, useThemeStore } from "@/store/theme-store"
-
-const themeOptions: Array<{
-  value: Theme
-  label: string
-  description: string
-  icon: typeof Sun
-}> = [
-  {
-    value: "light",
-    label: "Light",
-    description: "Bright interface",
-    icon: Sun,
-  },
-  {
-    value: "dark",
-    label: "Dark",
-    description: "Low-light interface",
-    icon: Moon,
-  },
-  {
-    value: "system",
-    label: "System",
-    description: "Match this device",
-    icon: Monitor,
-  },
-]
 
 export function SettingsPage() {
-  const { resetPassword, signOut, user } = useAuth()
+  const { resetPassword, signOut, updatePassword, user } = useAuth()
   const navigate = useNavigate()
-  const theme = useThemeStore((state) => state.theme)
-  const setTheme = useThemeStore((state) => state.setTheme)
-  const [resetMessage, setResetMessage] = useState<string | null>(null)
-  const [resetError, setResetError] = useState<string | null>(null)
-  const [isSendingReset, setIsSendingReset] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
-  const email = user?.email ?? "No email available"
 
-  async function handleSendResetEmail() {
-    if (!user?.email) {
-      setResetMessage(null)
-      setResetError("No account email is available for password reset.")
-      return
+  const habitsQuery = useHabits()
+  const completionHistoryQuery = useHabitCompletionHistory()
+  const isLoading = habitsQuery.isLoading || completionHistoryQuery.isLoading
+
+  const stats = useMemo(() => {
+    const habits = habitsQuery.data ?? []
+    const history = completionHistoryQuery.data ?? []
+    const activeHabits = getTopLevelHabits(habits).filter(
+      (habit) => !habit.archived,
+    )
+    const completions = countXpEligibleCompletions(habits, history)
+    const level = getLevelProgress(xpFromCompletionCount(completions)).level
+    return {
+      habits: activeHabits.length,
+      completions,
+      level,
     }
-
-    setIsSendingReset(true)
-    setResetMessage(null)
-    setResetError(null)
-
-    try {
-      await resetPassword(user.email)
-      setResetMessage("Password reset link sent. Check your email.")
-    } catch (error) {
-      setResetError(
-        error instanceof Error
-          ? error.message
-          : "Unable to send password reset email.",
-      )
-    } finally {
-      setIsSendingReset(false)
-    }
-  }
+  }, [habitsQuery.data, completionHistoryQuery.data])
 
   async function handleSignOut() {
     setIsSigningOut(true)
@@ -83,121 +57,44 @@ export function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-8 sm:pt-10">
       <div>
         <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-foreground/50">
           Preferences
         </p>
-        <h1 className="mt-1 text-[27px] font-bold tracking-[-0.8px]">Settings</h1>
+        <h1 className="mt-1 text-[27px] font-bold tracking-[-0.8px]">
+          Settings
+        </h1>
       </div>
 
-      <div className="mt-6 space-y-4">
-        <Card className="p-5 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <h2 className="text-[17px] font-bold tracking-[-0.3px]">Account</h2>
-              <p className="text-sm text-muted-foreground">{email}</p>
-            </div>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleSignOut}
-              disabled={isSigningOut}
-            >
-              {isSigningOut ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogOut className="h-4 w-4" />
-              )}
-              Log out
-            </Button>
-          </div>
-        </Card>
+      <div className="mt-6 space-y-8">
+        <SettingsSection label="Account">
+          <ProfileCard user={user} />
+          <PasswordSection
+            email={user?.email}
+            resetPassword={resetPassword}
+            updatePassword={updatePassword}
+          />
+          <AccountActions
+            isSigningOut={isSigningOut}
+            onSignOut={handleSignOut}
+          />
+        </SettingsSection>
 
-        <Card className="p-5 sm:p-6">
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-[17px] font-bold tracking-[-0.3px]">Theme</h2>
-              <p className="text-sm text-muted-foreground">
-                Choose how HabitFlow appears on this device.
-              </p>
-            </div>
+        <SettingsSection label="Your journey">
+          <JourneyStats
+            habits={stats.habits}
+            completions={stats.completions}
+            level={stats.level}
+            isLoading={isLoading}
+          />
+          <DiplomaCabinet currentLevel={stats.level} />
+          <CosmeticCabinet currentLevel={stats.level} />
+        </SettingsSection>
 
-            <div
-              className="grid gap-2 sm:grid-cols-3"
-              role="radiogroup"
-              aria-label="Theme preference"
-            >
-              {themeOptions.map((option) => {
-                const Icon = option.icon
-                const isSelected = theme === option.value
-
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={cn(
-                      "flex min-h-24 items-start gap-3 rounded-md border bg-background p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isSelected
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:bg-accent",
-                    )}
-                    onClick={() => setTheme(option.value)}
-                  >
-                    <Icon className="mt-0.5 h-4 w-4 text-primary" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">
-                        {option.label}
-                      </span>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        {option.description}
-                      </span>
-                    </span>
-                    {isSelected ? (
-                      <Check className="h-4 w-4 text-primary" />
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-5 sm:p-6">
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <h2 className="text-[17px] font-bold tracking-[-0.3px]">
-                Password
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Send a password reset link to your account email.
-              </p>
-            </div>
-
-            {resetError ? (
-              <AuthMessage tone="error">{resetError}</AuthMessage>
-            ) : null}
-            {resetMessage ? (
-              <AuthMessage tone="success">{resetMessage}</AuthMessage>
-            ) : null}
-
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={handleSendResetEmail}
-              disabled={isSendingReset}
-            >
-              {isSendingReset ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Mail className="h-4 w-4" />
-              )}
-              Send reset link
-            </Button>
-          </div>
-        </Card>
+        <SettingsSection label="Preferences">
+          <ThemeToggle />
+        </SettingsSection>
       </div>
     </main>
   )

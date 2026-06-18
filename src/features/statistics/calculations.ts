@@ -1,8 +1,4 @@
-import {
-  addDays,
-  getTodayKey,
-  parseDateKey,
-} from "@/lib/date"
+import { addDays, getTodayKey, parseDateKey } from "@/lib/date"
 import {
   getCompletedPeriods,
   getExpectedPeriods,
@@ -193,7 +189,9 @@ export function buildDailyTrend(
     const dateKey = getTodayKey(day)
     points.push({
       ...buildDailyPoint(habits, completions, dateKey),
-      label: day.toLocaleDateString(undefined, { weekday: "short" }),
+      // Pin to en-US so weekday initials stay English regardless of the
+      // viewer's system locale (e.g. "W" for Wednesday, not Norwegian "O").
+      label: day.toLocaleDateString("en-US", { weekday: "short" }),
     })
   }
 
@@ -233,21 +231,26 @@ export function buildWeekdayRhythm(
 
   for (const point of points) {
     const weekdayIndex = parseDateKey(point.dateKey).getDay()
-    totals[weekdayIndex].completed += point.completed
-    totals[weekdayIndex].expected += point.expected
+    const bucket = totals[weekdayIndex]
+    if (!bucket) continue
+    bucket.completed += point.completed
+    bucket.expected += point.expected
   }
 
   const weekdayLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   const weekdayOrder = [1, 2, 3, 4, 5, 6, 0]
 
-  return weekdayOrder.map((weekdayIndex) => {
+  return weekdayOrder.flatMap((weekdayIndex) => {
     const item = totals[weekdayIndex]
-    return {
-      weekday: weekdayLabels[item.weekdayIndex],
-      completed: item.completed,
-      expected: item.expected,
-      percentage: clampPercentage(item.completed, item.expected),
-    }
+    if (!item) return []
+    return [
+      {
+        weekday: weekdayLabels[item.weekdayIndex] ?? "",
+        completed: item.completed,
+        expected: item.expected,
+        percentage: clampPercentage(item.completed, item.expected),
+      },
+    ]
   })
 }
 
@@ -287,7 +290,9 @@ export function buildHabitConsistency(
     )
 }
 
-export function buildStreakOverview(streaks: ProtectedStreakMap): StreakOverview {
+export function buildStreakOverview(
+  streaks: ProtectedStreakMap,
+): StreakOverview {
   const values = Object.values(streaks)
 
   return {
@@ -312,22 +317,26 @@ export function buildHabitInsights(
     todayKey,
   )
 
-  return consistency
-    .map((item) => ({
-      habit: item.habit,
-      currentStreak: streaks[item.habit.id]?.current ?? 0,
-      longestStreak: streaks[item.habit.id]?.best ?? 0,
-      completionRate: item.percentage,
-      completed: item.completed,
-      expected: item.expected,
-    }))
-    .sort(
-      (a, b) =>
-        b.currentStreak - a.currentStreak ||
-        b.completionRate - a.completionRate ||
-        a.habit.title.localeCompare(b.habit.title),
-    )
-    .slice(0, 4)
+  return (
+    consistency
+      .map((item) => ({
+        habit: item.habit,
+        currentStreak: streaks[item.habit.id]?.current ?? 0,
+        longestStreak: streaks[item.habit.id]?.best ?? 0,
+        completionRate: item.percentage,
+        completed: item.completed,
+        expected: item.expected,
+      }))
+      // Show every active habit — including brand-new ones at 0% with no
+      // streak. The sort just ranks them; nothing is dropped, so a freshly
+      // created habit still appears (at the bottom) instead of vanishing.
+      .sort(
+        (a, b) =>
+          b.currentStreak - a.currentStreak ||
+          b.completionRate - a.completionRate ||
+          a.habit.title.localeCompare(b.habit.title),
+      )
+  )
 }
 
 export function getHabitCompletionSet(

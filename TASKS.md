@@ -167,6 +167,28 @@
 
 ---
 
+# Phase 12 - Progression / Gamification
+
+## XP & Levels
+- [x] Derive XP from all-time completion count
+- [x] Level curve + progress-to-next
+- [x] Level badge + widget on the dashboard
+
+## Streak Protection
+- [x] Protected "record line" streak model
+- [x] Freeze tokens (earn/spend, capped)
+
+## Rewards
+- [x] Milestone reward ladder (titles, diplomas, cosmetics)
+- [x] Claimable diplomas + equippable cosmetics
+- [x] `progression_state` + `reward_claims` persistence with RLS
+
+## Celebrations
+- [x] Once-only level-up (monotonic high-water mark)
+- [x] Milestone overlay vs. ordinary level-up toast
+
+---
+
 # Current MVP Priority
 
 Highest priority tasks:

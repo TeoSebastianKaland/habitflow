@@ -53,7 +53,6 @@ export function HabitsPanel({
   const completedCount = activeHabits.filter((habit) =>
     completedHabitIds.has(habit.id),
   ).length
-  const isMutating = toggleCompletion.isPending
 
   function getRoutineParentForItem(item: Habit) {
     if (!isRoutineItem(item) || !item.parentHabitId) return null
@@ -154,7 +153,6 @@ export function HabitsPanel({
             routineItemsByHabitId={routineItemsByHabitId}
             completedHabitIds={completedHabitIds}
             streaks={streaks}
-            isBusy={isMutating}
             onCompletionToggle={handleCompletionToggle}
           />
         ) : (

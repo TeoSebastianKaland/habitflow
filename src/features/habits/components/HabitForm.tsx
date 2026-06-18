@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2, Plus, X } from "lucide-react"
+import { Check, Loader2, Plus, X } from "lucide-react"
 import { useFieldArray, useForm } from "react-hook-form"
 import { z } from "zod"
 import { Button } from "@/components/ui/button"
@@ -28,7 +28,19 @@ const habitSchema = z
       .trim()
       .max(240, "Keep it under 240 characters.")
       .optional(),
-    icon: z.enum(["circle", "target", "heart", "book", "activity"]),
+    icon: z.enum([
+      "circle",
+      "target",
+      "heart",
+      "book",
+      "activity",
+      "dumbbell",
+      "droplet",
+      "moon",
+      "leaf",
+      "pen",
+      "brain",
+    ]),
     color: z.enum(["teal", "blue", "rose", "amber", "violet"]),
     routineType: z.enum(["habit", "morning", "night"]),
     routineItems: z.array(
@@ -182,10 +194,10 @@ export function HabitForm({
                 }
               }}
               className={cn(
-                "rounded-md border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                "rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                 selectedRoutineType === option.value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-input hover:bg-accent hover:text-accent-foreground",
+                  ? "border-transparent bg-working text-working-foreground shadow-stat"
+                  : "border-foreground/10 bg-surface text-foreground hover:bg-quiet",
               )}
             >
               {option.label}
@@ -269,7 +281,7 @@ export function HabitForm({
           placeholder="Optional notes"
           rows={3}
           aria-invalid={Boolean(errors.description)}
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+          className="flex w-full rounded-xl border border-foreground/10 bg-surface px-3.5 py-2.5 text-base ring-offset-background transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
           {...register("description")}
         />
         {errors.description ? (
@@ -279,29 +291,31 @@ export function HabitForm({
         ) : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label>Icon</Label>
-          <div className="grid grid-cols-5 gap-2">
-            {habitIcons.map(({ Icon, label, value }) => (
+      <div className="space-y-2">
+        <Label>Icon</Label>
+        <div className="grid grid-cols-5 gap-2">
+          {habitIcons.map(({ Icon, label, value }) => {
+            const isSelected = selectedIcon === value
+
+            return (
               <button
                 key={value}
                 type="button"
                 disabled={isSubmitting}
                 aria-label={label}
-                aria-pressed={selectedIcon === value}
+                aria-pressed={isSelected}
                 onClick={() => setValue("icon", value, { shouldDirty: true })}
                 className={cn(
-                  "flex h-10 items-center justify-center rounded-md border text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                  selectedIcon === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input hover:bg-accent hover:text-accent-foreground",
+                  "flex aspect-square items-center justify-center rounded-xl border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                  isSelected
+                    ? "border-working bg-working-soft text-working-deep"
+                    : "border-transparent bg-quiet/60 text-foreground/45 hover:bg-quiet hover:text-foreground",
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
       </div>
 
@@ -320,10 +334,10 @@ export function HabitForm({
               })
             }}
             className={cn(
-              "rounded-md border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              "rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
               selectedScheduleMode === "everyday"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input hover:bg-accent hover:text-accent-foreground",
+                ? "border-transparent bg-working text-working-foreground shadow-stat"
+                : "border-foreground/10 bg-surface text-foreground hover:bg-quiet",
             )}
           >
             Every day
@@ -336,10 +350,10 @@ export function HabitForm({
               setValue("scheduleMode", "custom", { shouldDirty: true })
             }
             className={cn(
-              "rounded-md border px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              "rounded-xl border px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
               selectedScheduleMode === "custom"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-input hover:bg-accent hover:text-accent-foreground",
+                ? "border-transparent bg-working text-working-foreground shadow-stat"
+                : "border-foreground/10 bg-surface text-foreground hover:bg-quiet",
             )}
           >
             Specific days
@@ -358,10 +372,10 @@ export function HabitForm({
                   aria-pressed={selectedScheduleDays.includes(day.value)}
                   onClick={() => toggleScheduleDay(day.value)}
                   className={cn(
-                    "h-10 rounded-md border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                    "h-10 rounded-xl border-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
                     selectedScheduleDays.includes(day.value)
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                      ? "border-working bg-working-soft text-working-deep"
+                      : "border-transparent bg-quiet/60 text-foreground/45 hover:bg-quiet hover:text-foreground",
                   )}
                 >
                   {day.shortLabel}
@@ -385,22 +399,39 @@ export function HabitForm({
       <div className="space-y-2">
         <Label>Color</Label>
         <div className="grid grid-cols-5 gap-2">
-          {habitColors.map(({ label, swatch, value }) => (
-            <button
-              key={value}
-              type="button"
-              disabled={isSubmitting}
-              aria-label={label}
-              aria-pressed={selectedColor === value}
-              onClick={() => setValue("color", value, { shouldDirty: true })}
-              className={cn(
-                "flex h-10 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                selectedColor === value ? "border-primary" : "border-input",
-              )}
-            >
-              <span className={cn("h-5 w-5 rounded-full", swatch)} />
-            </button>
-          ))}
+          {habitColors.map(({ hex, label, value }) => {
+            const isSelected = selectedColor === value
+
+            return (
+              <button
+                key={value}
+                type="button"
+                disabled={isSubmitting}
+                aria-label={label}
+                aria-pressed={isSelected}
+                onClick={() => setValue("color", value, { shouldDirty: true })}
+                className={cn(
+                  "flex aspect-square items-center justify-center rounded-xl border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                  isSelected
+                    ? "border-foreground/20 bg-quiet/60"
+                    : "border-transparent bg-quiet/40 hover:bg-quiet",
+                )}
+              >
+                <span
+                  className="flex h-7 w-7 items-center justify-center rounded-full"
+                  style={{ backgroundColor: hex }}
+                >
+                  {isSelected ? (
+                    <Check
+                      className="h-4 w-4 text-white"
+                      strokeWidth={3}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 

@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react"
+import { Activity, Flame, TrendingUp } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { ProgressDial } from "@/components/ui/progress-dial"
 import type {
@@ -14,14 +16,35 @@ type StatsHeroPanelProps = {
   streakOverview: StreakOverview
 }
 
-function MiniStat({ label, value }: { label: string; value: string }) {
+// One calm tile for all three stats. Color is reserved for the dial and the
+// trend strip; these stay neutral so they read as a quiet baseline, not three
+// competing badges. The icon is a small monochrome cue beside the label.
+function MiniStat({
+  icon: Icon,
+  label,
+  value,
+  unit,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string
+  unit?: string
+}) {
   return (
-    <div className="rounded-stat bg-quiet/70 px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
-        {label}
-      </p>
-      <p className="mt-1 text-[22px] font-bold leading-none tabular-nums tracking-[-0.6px]">
+    <div className="rounded-stat bg-quiet/70 px-3.5 py-3">
+      <div className="flex items-center gap-1.5 text-foreground/40">
+        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <p className="text-[10px] font-semibold uppercase tracking-[0.4px]">
+          {label}
+        </p>
+      </div>
+      <p className="mt-2.5 flex items-baseline gap-0.5 text-[22px] font-bold leading-none tabular-nums tracking-[-0.6px] text-foreground">
         {value}
+        {unit ? (
+          <span className="text-[12px] font-semibold text-foreground/40">
+            {unit}
+          </span>
+        ) : null}
       </p>
     </div>
   )
@@ -34,6 +57,13 @@ export function StatsHeroPanel({
   weeklySummary,
 }: StatsHeroPanelProps) {
   const recentTrend = trend.slice(-14)
+  const trendAverage = recentTrend.length
+    ? Math.round(
+        recentTrend.reduce((sum, point) => sum + point.percentage, 0) /
+          recentTrend.length,
+      )
+    : 0
+  const bestRun = streakOverview.bestLongest
 
   return (
     <Card className="rounded-hero border-0 p-4 shadow-hero">
@@ -64,50 +94,83 @@ export function StatsHeroPanel({
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-3">
-          <MiniStat label="This week" value={`${weeklySummary.percentage}%`} />
-          <MiniStat label="Active" value={`${streakOverview.activeStreaks}`} />
-          <MiniStat label="Best run" value={`${streakOverview.bestLongest}d`} />
+        <div className="grid grid-cols-3 gap-2">
+          <MiniStat
+            icon={TrendingUp}
+            label="This week"
+            value={`${weeklySummary.percentage}`}
+            unit="%"
+          />
+          <MiniStat
+            icon={Activity}
+            label="Active"
+            value={`${streakOverview.activeStreaks}`}
+          />
+          <MiniStat
+            icon={Flame}
+            label="Best run"
+            value={`${bestRun}`}
+            unit={bestRun === 1 ? "day" : "days"}
+          />
 
-          <div className="sm:col-span-3">
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
-              Last 14 days
-            </p>
+          <div className="col-span-3">
+            <div className="mb-1.5 flex items-baseline justify-between">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.4px] text-foreground/50">
+                Last 14 days
+              </p>
+              <p className="text-[10px] font-semibold tabular-nums text-foreground/40">
+                {trendAverage}% avg
+              </p>
+            </div>
+            {/* Equalizer strip: every day is a visible capsule track filled
+                from the bottom by completion. Empty days still show a track,
+                so a sparse window reads as "low days", never an empty box. */}
             <div
-              className="flex h-14 items-end gap-1 rounded-stat bg-quiet/70 px-2 pb-1.5 pt-2"
+              className="flex h-[72px] items-stretch gap-1 rounded-stat bg-quiet/70 px-2.5 pb-2 pt-2.5"
               role="img"
-              aria-label="Completion trend for the last 14 days"
+              aria-label={`Completion trend for the last 14 days, ${trendAverage}% daily average`}
             >
-              {recentTrend.map((point) => (
-                <div
-                  key={point.dateKey}
-                  className="flex min-w-0 flex-1 flex-col items-center gap-1"
-                >
-                  {/* Static data-driven height — no layout transition. Zero
-                      days get a faint baseline pip so a sparse window reads as
-                      "low days", not an empty box. */}
+              {recentTrend.map((point, index) => {
+                const isToday = index === recentTrend.length - 1
+                // Floor non-zero days to a visible sliver inside the track.
+                const fill =
+                  point.percentage > 0 ? Math.max(8, point.percentage) : 0
+
+                return (
                   <div
-                    className={cn(
-                      "w-full rounded-sm",
-                      point.percentage >= 75
-                        ? "bg-working"
-                        : point.percentage > 0
-                          ? "bg-working/55"
-                          : "bg-foreground/20",
-                    )}
-                    style={{
-                      height:
-                        point.percentage > 0
-                          ? `${Math.max(10, point.percentage)}%`
-                          : "3px",
-                    }}
-                    title={`${point.dateKey}: ${point.percentage}%`}
-                  />
-                  <span className="text-[9px] text-foreground/[0.34]">
-                    {point.label.slice(0, 1)}
-                  </span>
-                </div>
-              ))}
+                    key={point.dateKey}
+                    className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
+                  >
+                    <div
+                      className={cn(
+                        "relative flex w-full flex-1 items-end overflow-hidden rounded-full bg-foreground/[0.07]",
+                        isToday && "ring-2 ring-working/30",
+                      )}
+                      title={`${point.dateKey}: ${point.percentage}%`}
+                    >
+                      <div
+                        className={cn(
+                          "w-full rounded-full",
+                          point.percentage >= 75 || isToday
+                            ? "bg-working"
+                            : "bg-working/55",
+                        )}
+                        style={{ height: `${fill}%` }}
+                      />
+                    </div>
+                    <span
+                      className={cn(
+                        "text-[9px]",
+                        isToday
+                          ? "font-bold text-working-deep"
+                          : "text-foreground/[0.34]",
+                      )}
+                    >
+                      {point.label.slice(0, 1)}
+                    </span>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>

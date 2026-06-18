@@ -1,20 +1,23 @@
 import { Flame, Star } from "lucide-react"
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useCelebration } from "@/components/ui/celebration-context"
-import { LevelBadge } from "@/components/ui/level-badge"
+import { ErrorBanner } from "@/components/ui/error-banner"
 import { ProgressDial } from "@/components/ui/progress-dial"
+import { LevelUpToast } from "@/features/progress/components/LevelUpToast"
+import { LevelWidget } from "@/features/progress/components/LevelWidget"
+import { useLevelUpWatcher } from "@/features/progress/useLevelUpWatcher"
 import { StreakStat } from "@/features/dashboard/components/StreakStat"
 import { HabitsPanel } from "@/features/habits/components/HabitsPanel"
 import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
-  useHabitCompletionCount,
   useHabitCompletionHistory,
   useHabitCompletions,
   useHabits,
 } from "@/features/habits/hooks/useHabits"
 import {
   calculateProtectedStreaks,
+  countXpEligibleCompletions,
   getLevelProgress,
   getStreakMilestone,
   xpFromCompletionCount,
@@ -68,7 +71,6 @@ export function DashboardPage() {
   const habitsQuery = useHabits()
   const completionsQuery = useHabitCompletions(todayKey)
   const completionHistoryQuery = useHabitCompletionHistory()
-  const completionCount = useHabitCompletionCount()
 
   const habits = useMemo(
     () => (habitsQuery.isError ? [] : (habitsQuery.data ?? [])),
@@ -104,7 +106,12 @@ export function DashboardPage() {
       ? []
       : (completionHistoryQuery.data ?? [])
     return calculateProtectedStreaks(habits, history, todayKey)
-  }, [habits, completionHistoryQuery.data, completionHistoryQuery.isError, todayKey])
+  }, [
+    habits,
+    completionHistoryQuery.data,
+    completionHistoryQuery.isError,
+    todayKey,
+  ])
 
   const lead = useMemo<LeadRun | null>(() => {
     return getTopLevelHabits(habits)
@@ -125,17 +132,38 @@ export function DashboardPage() {
   }, [habits, streaks])
 
   const currentBest = lead?.streak.current ?? 0
-  const recordBest = useMemo(
-    () => Math.max(0, ...Object.values(streaks).map((s) => s.best)),
-    [streaks],
-  )
+
+  // The habit that holds the all-time record, found the same top-level way as
+  // `lead` so both cards name a real habit (and never read as a total).
+  const record = useMemo<LeadRun | null>(() => {
+    return getTopLevelHabits(habits)
+      .filter((habit) => !habit.archived)
+      .reduce<LeadRun | null>((best, habit) => {
+        const streak = streaks[habit.id]
+        if (!streak || streak.best === 0) return best
+        if (!best || streak.best > best.streak.best) return { habit, streak }
+        return best
+      }, null)
+  }, [habits, streaks])
+  const recordBest = record?.streak.best ?? 0
 
   const goalClosed = activeCount > 0 && completedCount === activeCount
   const ratio = activeCount > 0 ? completedCount / activeCount : 0
   const status = getStatus(completedCount, activeCount)
-  const levelProgress = getLevelProgress(
-    xpFromCompletionCount(completionCount.data ?? 0),
-  )
+  const completionTotal = useMemo(() => {
+    const history = completionHistoryQuery.isError
+      ? []
+      : (completionHistoryQuery.data ?? [])
+    return countXpEligibleCompletions(habits, history)
+  }, [habits, completionHistoryQuery.data, completionHistoryQuery.isError])
+  const levelProgress = getLevelProgress(xpFromCompletionCount(completionTotal))
+
+  const [levelPanelOpen, setLevelPanelOpen] = useState(false)
+  const { levelUpEvent } = useLevelUpWatcher({
+    currentLevel: levelProgress.level,
+    ready: !habitsQuery.isLoading && completionHistoryQuery.isSuccess,
+    onViewReward: () => setLevelPanelOpen(true),
+  })
 
   // Celebrations on transitions only.
   const leadCurrent = lead?.streak.current ?? 0
@@ -164,7 +192,14 @@ export function DashboardPage() {
       }
     }
     prev.current = { goalClosed, leadCurrent, ready: true }
-  }, [habitsQuery.isLoading, goalClosed, leadCurrent, leadTitle, activeCount, celebrate])
+  }, [
+    habitsQuery.isLoading,
+    goalClosed,
+    leadCurrent,
+    leadTitle,
+    activeCount,
+    celebrate,
+  ])
 
   return (
     <main className="mx-auto w-full max-w-xl px-5 pb-28 pt-8 sm:pt-10">
@@ -175,8 +210,15 @@ export function DashboardPage() {
             {greeting}
           </h1>
         </div>
-        <LevelBadge progress={levelProgress} />
+        <LevelWidget
+          progress={levelProgress}
+          completionCount={completionTotal}
+          open={levelPanelOpen}
+          onOpenChange={setLevelPanelOpen}
+        />
       </div>
+
+      <LevelUpToast event={levelUpEvent} />
 
       <section className="mt-5 flex items-center gap-5 rounded-hero bg-surface p-[22px] shadow-hero">
         <ProgressDial
@@ -212,21 +254,23 @@ export function DashboardPage() {
           tone="working"
           label="Current streak"
           value={currentBest}
+          caption={lead ? lead.habit.title : "No streak active yet"}
         />
         <StreakStat
           icon={Star}
           tone="reward"
-          label="Best"
+          label="Best streak"
           value={recordBest}
+          caption={record ? record.habit.title : "No streak yet"}
         />
       </section>
 
       {completionsQuery.isError || completionHistoryQuery.isError ? (
-        <div className="mt-4 rounded-list bg-destructive/10 px-4 py-3 text-[13.5px] text-destructive">
+        <ErrorBanner className="mt-4">
           {getHabitErrorMessage(
             completionsQuery.error ?? completionHistoryQuery.error,
           )}
-        </div>
+        </ErrorBanner>
       ) : null}
 
       <HabitsPanel

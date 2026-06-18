@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from "react"
+import { Component, type ErrorInfo, type ReactNode } from "react"
 import { AlertTriangle, RefreshCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -27,9 +27,17 @@ export class SupabaseErrorBoundary extends Component<Props, State> {
     console.error("Supabase Error Boundary caught an error:", error, errorInfo)
   }
 
-  private handleRetry = () => {
-    this.setState({ hasError: false, error: null })
+  // Config gate: env vars are read at startup, so re-checking them needs a
+  // reload.
+  private handleReload = () => {
     window.location.reload()
+  }
+
+  // Generic render error: just clear the boundary and re-render. Most page
+  // errors are now caught by the per-route boundary, so this is a last resort
+  // that recovers transient failures without nuking the whole session.
+  private handleReset = () => {
+    this.setState({ hasError: false, error: null })
   }
 
   public render() {
@@ -50,18 +58,30 @@ export class SupabaseErrorBoundary extends Component<Props, State> {
             <div className="mb-6 space-y-2 text-left text-xs">
               <div className="flex items-center justify-between border-b pb-1">
                 <span>VITE_SUPABASE_URL</span>
-                <span className={status.hasUrl ? "text-primary" : "text-destructive font-bold"}>
+                <span
+                  className={
+                    status.hasUrl
+                      ? "text-primary"
+                      : "text-destructive font-bold"
+                  }
+                >
                   {status.hasUrl ? "Found" : "Missing"}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b pb-1">
                 <span>VITE_SUPABASE_ANON_KEY</span>
-                <span className={status.hasAnonKey ? "text-primary" : "text-destructive font-bold"}>
+                <span
+                  className={
+                    status.hasAnonKey
+                      ? "text-primary"
+                      : "text-destructive font-bold"
+                  }
+                >
                   {status.hasAnonKey ? "Found" : "Missing"}
                 </span>
               </div>
             </div>
-            <Button onClick={this.handleRetry} className="w-full">
+            <Button onClick={this.handleReload} className="w-full">
               <RefreshCcw className="mr-2 h-4 w-4" />
               Check again
             </Button>
@@ -79,9 +99,10 @@ export class SupabaseErrorBoundary extends Component<Props, State> {
             </div>
             <h1 className="mb-2 text-xl font-bold">Something went wrong</h1>
             <p className="mb-6 text-sm text-muted-foreground">
-              We encountered an unexpected error while connecting to the backend.
+              We encountered an unexpected error while connecting to the
+              backend.
             </p>
-            <Button onClick={this.handleRetry} className="w-full">
+            <Button onClick={this.handleReset} className="w-full">
               <RefreshCcw className="mr-2 h-4 w-4" />
               Try again
             </Button>

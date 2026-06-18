@@ -1,20 +1,17 @@
-import { subDays } from "date-fns"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import {
-  completeHabit,
-  countHabitCompletions,
+  completeHabits,
   createHabit,
   deleteHabit,
   listHabitCompletionHistory,
   listHabits,
   listHabitCompletions,
   setHabitArchived,
-  undoHabitCompletion,
+  undoHabitCompletions,
   updateHabit,
   type HabitInput,
 } from "@/features/habits/api"
-import { getTodayKey } from "@/lib/date"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import type { Habit, HabitCompletion } from "@/types/habit"
 
@@ -23,9 +20,6 @@ export const habitCompletionsQueryKey = (completedOn: string) =>
   ["habit-completions", completedOn] as const
 export const habitCompletionHistoryQueryKey = [
   "habit-completion-history",
-] as const
-export const habitCompletionCountQueryKey = [
-  "habit-completion-count",
 ] as const
 
 type HabitsSnapshot = {
@@ -51,21 +45,21 @@ export function useHabitCompletions(completedOn: string) {
   })
 }
 
-export function useHabitCompletionHistory(sinceDays = 90) {
+/**
+ * Full completion history, unbounded by date.
+ *
+ * Streaks and the habit calendar walk from each habit's creation date, so they
+ * need *every* completion — a windowed fetch silently truncated long runs (a
+ * 200-day streak read as ~90). Statistics slice their own bounded ranges out
+ * of this set, so the extra rows are harmless there. Keying on the bare
+ * `habitCompletionHistoryQueryKey` (no day-count suffix) also keeps it aligned
+ * with the optimistic writes in `useToggleHabitCompletion`, which target that
+ * exact key.
+ */
+export function useHabitCompletionHistory() {
   return useQuery({
-    queryKey: [...habitCompletionHistoryQueryKey, sinceDays] as const,
-    queryFn: () => {
-      const since = getTodayKey(subDays(new Date(), sinceDays))
-      return listHabitCompletionHistory(since)
-    },
-  })
-}
-
-/** All-time completion count, used to derive XP/level. */
-export function useHabitCompletionCount() {
-  return useQuery({
-    queryKey: habitCompletionCountQueryKey,
-    queryFn: countHabitCompletions,
+    queryKey: habitCompletionHistoryQueryKey,
+    queryFn: () => listHabitCompletionHistory(),
   })
 }
 
@@ -257,19 +251,11 @@ export function useToggleHabitCompletion(completedOn: string) {
       const targetHabitIds = habitIds ?? [habitId]
 
       if (isCompleted) {
-        await Promise.all(
-          targetHabitIds.map((targetHabitId) =>
-            undoHabitCompletion(targetHabitId, completedOn),
-          ),
-        )
+        await undoHabitCompletions(targetHabitIds, completedOn)
         return
       }
 
-      await Promise.all(
-        targetHabitIds.map((targetHabitId) =>
-          completeHabit(targetHabitId, completedOn),
-        ),
-      )
+      await completeHabits(targetHabitIds, completedOn)
     },
     onMutate: async ({
       habitIds,
@@ -360,9 +346,6 @@ export function useToggleHabitCompletion(completedOn: string) {
       void queryClient.invalidateQueries({ queryKey })
       void queryClient.invalidateQueries({
         queryKey: habitCompletionHistoryQueryKey,
-      })
-      void queryClient.invalidateQueries({
-        queryKey: habitCompletionCountQueryKey,
       })
     },
   })
