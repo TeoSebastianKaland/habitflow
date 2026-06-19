@@ -32,9 +32,11 @@ export function CosmeticDecoration({
         <motion.span
           aria-hidden
           className={cn("absolute rounded-full bg-working/30", glowInset, glowBlur, "-z-10")}
-          animate={
-            reduce ? { opacity: 0.55 } : { opacity: [0.35, 0.72, 0.35], scale: [0.97, 1.05, 0.97] }
-          }
+          // Opacity-only pulse. Animating `scale` here forced WebKit to
+          // re-rasterize the blurred layer every frame (paint + layout), which
+          // showed up as continuous idle compositing on the iOS build. Opacity
+          // composites the already-rasterized blur, so it stays GPU-only.
+          animate={reduce ? { opacity: 0.55 } : { opacity: [0.4, 0.72, 0.4] }}
           transition={reduce ? undefined : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
         />
         <span className={cn("absolute rounded-full ring-2 ring-working/60", ringInset)} />
