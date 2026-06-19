@@ -124,7 +124,7 @@ const HabitOverviewCard = memo(function HabitOverviewCard({
   const color = getHabitColor(habit.color)
 
   return (
-    <Card className="relative rounded-stat border-0 p-4 shadow-stat transition-colors">
+    <Card className="relative min-w-0 rounded-stat border-0 p-4 shadow-stat transition-colors">
       {/* Quiet affordance floating just outside the card's right edge,
           vertically centred, that the row opens the habit's stats. Neutral
           grey so completion (working orange) stays the only strong accent.
@@ -285,7 +285,7 @@ const HabitOverviewCard = memo(function HabitOverviewCard({
           {routineItems.slice(0, 4).map((item) => (
             <span
               key={item.id}
-              className="truncate rounded-full bg-quiet px-2.5 py-1 text-[11px] font-medium text-foreground/55"
+              className="min-w-0 max-w-full truncate rounded-full bg-quiet px-2.5 py-1 text-[11px] font-medium text-foreground/55"
             >
               {item.title}
             </span>
@@ -399,7 +399,7 @@ export function NewHabitPage() {
       ) : null}
 
       {isLoading ? (
-        <div className="mt-6 grid gap-3">
+        <div className="mt-6 grid grid-cols-1 gap-3">
           {[0, 1, 2, 3].map((item) => (
             <Card key={item} className="h-28 animate-pulse bg-quiet" />
           ))}
@@ -433,7 +433,10 @@ export function NewHabitPage() {
 
       {!isLoading && !isError ? (
         activeHabits.length > 0 ? (
-          <section className="mt-6 grid gap-3 pr-7" aria-label="Current habits">
+          <section
+            className="mt-6 grid grid-cols-1 gap-3 pr-7"
+            aria-label="Current habits"
+          >
             {activeHabits.map((habit) => (
               <HabitOverviewCard
                 key={habit.id}
