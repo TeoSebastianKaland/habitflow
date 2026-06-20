@@ -13,10 +13,10 @@ type SettingsStatProps = {
  */
 export function SettingsStat({ icon: Icon, label, value }: SettingsStatProps) {
   return (
-    <div className="rounded-stat bg-quiet/70 px-3.5 py-3">
-      <div className="flex items-center gap-1.5 text-foreground/40">
+    <div className="rounded-stat bg-quiet/70 px-3 py-3">
+      <div className="flex items-center gap-1 text-foreground/40">
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <p className="text-[10px] font-semibold uppercase tracking-[0.4px]">
+        <p className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-[0.2px]">
           {label}
         </p>
       </div>

@@ -22,7 +22,7 @@ export function JourneyStats({
 }: JourneyStatsProps) {
   if (isLoading) {
     return (
-      <div className="grid grid-cols-3 gap-3 rounded-stat bg-surface p-3 shadow-stat">
+      <div className="grid grid-cols-3 gap-2 rounded-stat bg-surface p-3 shadow-stat">
         {[0, 1, 2].map((item) => (
           <div
             key={item}
@@ -34,7 +34,7 @@ export function JourneyStats({
   }
 
   return (
-    <div className="grid grid-cols-3 gap-3 rounded-stat bg-surface p-3 shadow-stat">
+    <div className="grid grid-cols-3 gap-2 rounded-stat bg-surface p-3 shadow-stat">
       <SettingsStat icon={ListChecks} label="Habits" value={`${habits}`} />
       <SettingsStat icon={Flame} label="Completions" value={`${completions}`} />
       <SettingsStat icon={Sparkles} label="Level" value={`${level}`} />
