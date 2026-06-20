@@ -1,6 +1,20 @@
 import UIKit
 import Capacitor
 
+/// Capacitor's `CAPBridgeViewController` hard-disables the WKWebView's
+/// rubber-band overscroll (`scrollView.bounces = false` in `prepareWebView`,
+/// which is private and can't be overridden). We re-enable it here so every
+/// page gets the native iOS spring — scroll a little past the end and it
+/// retraces back. `loadView()` (which builds the web view) runs before
+/// `viewDidLoad`, so `webView` is available by the time this fires.
+class MainViewController: CAPBridgeViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        webView?.scrollView.bounces = true
+        webView?.scrollView.alwaysBounceVertical = true
+    }
+}
+
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
