@@ -8,10 +8,22 @@ import Capacitor
 /// retraces back. `loadView()` (which builds the web view) runs before
 /// `viewDidLoad`, so `webView` is available by the time this fires.
 class MainViewController: CAPBridgeViewController {
+    // Warm paper (#F3F1EA) — matches the web `--background` token. Capacitor
+    // paints the web view + scroll view with `UIColor.systemBackground`, which
+    // is BLACK while the device is in dark appearance; the rubber-band gutter
+    // (and the area behind the notch) then flashes black on overscroll. Pin all
+    // three native surfaces to paper so the gutter reads as background. This is
+    // static (the approved design is light); it won't follow an in-app theme
+    // toggle, but keeps the native chrome on-brand for the default experience.
+    private let paper = UIColor(red: 243 / 255, green: 241 / 255, blue: 234 / 255, alpha: 1)
+
     override func viewDidLoad() {
         super.viewDidLoad()
         webView?.scrollView.bounces = true
         webView?.scrollView.alwaysBounceVertical = true
+        view.backgroundColor = paper
+        webView?.backgroundColor = paper
+        webView?.scrollView.backgroundColor = paper
     }
 }
 
