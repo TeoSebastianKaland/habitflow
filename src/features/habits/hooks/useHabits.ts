@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useRef } from "react"
 import { toast } from "sonner"
 import {
   completeHabits,
@@ -202,13 +203,17 @@ export function useUpdateHabit() {
  */
 export function useReorderHabits() {
   const queryClient = useQueryClient()
+  // Positions as they were *before* this reorder. Captured in onMutate — which
+  // React Query runs (and awaits) before mutationFn — so the diff below sees
+  // the real previous state. Reading positions from the cache inside
+  // mutationFn would be too late: onMutate has already rewritten them to the
+  // new order, so every row would look unchanged and the database write would
+  // be silently skipped (the reorder would never persist).
+  const positionsBeforeReorder = useRef(new Map<string, number>())
 
   return useMutation({
     mutationFn: (orderedHabitIds: string[]) => {
-      const habits = queryClient.getQueryData<Habit[]>(habitsQueryKey) ?? []
-      const positionById = new Map(
-        habits.map((habit) => [habit.id, habit.position] as const),
-      )
+      const positionById = positionsBeforeReorder.current
       const updates = orderedHabitIds
         .map((id, index) => ({ id, position: index }))
         .filter(({ id, position }) => positionById.get(id) !== position)
@@ -218,6 +223,9 @@ export function useReorderHabits() {
     onMutate: async (orderedHabitIds): Promise<HabitsSnapshot> => {
       await queryClient.cancelQueries({ queryKey: habitsQueryKey })
       const previousHabits = queryClient.getQueryData<Habit[]>(habitsQueryKey)
+      positionsBeforeReorder.current = new Map(
+        (previousHabits ?? []).map((habit) => [habit.id, habit.position]),
+      )
 
       queryClient.setQueryData<Habit[]>(habitsQueryKey, (current = []) => {
         const positionById = new Map(
