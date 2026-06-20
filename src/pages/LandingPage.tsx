@@ -1,8 +1,26 @@
-import { Link } from "react-router-dom"
+import { Link, Navigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/features/auth/useAuth"
 import { routes } from "@/lib/constants/routes"
 
 export function LandingPage() {
+  const { isLoading, session } = useAuth()
+
+  // Wait for the persisted session to load before deciding what to show, so a
+  // returning (already-logged-in) user is sent straight to the dashboard on
+  // cold start instead of flashing the landing page.
+  if (isLoading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-muted border-t-primary" />
+      </main>
+    )
+  }
+
+  if (session) {
+    return <Navigate to={routes.dashboard} replace />
+  }
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col justify-center px-4 py-10">
       <div className="max-w-2xl">
