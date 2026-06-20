@@ -32,9 +32,11 @@ function MiniStat({
 }) {
   return (
     <div className="rounded-stat bg-quiet/70 px-3.5 py-3">
-      <div className="flex items-center gap-1.5 text-foreground/40">
-        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <p className="text-[10px] font-semibold uppercase tracking-[0.4px]">
+      <div className="flex items-start gap-1.5 text-foreground/40">
+        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        {/* Reserve two lines so single-line labels (e.g. "Active") don't pull
+            their number up above the wrapping ones ("This week", "Best run"). */}
+        <p className="flex min-h-[26px] items-start text-[10px] font-semibold uppercase leading-[13px] tracking-[0.4px]">
           {label}
         </p>
       </div>
