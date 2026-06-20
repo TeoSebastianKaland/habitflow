@@ -30,7 +30,7 @@ export function StreakStat({
   return (
     <div className="rounded-stat bg-surface p-4 shadow-stat">
       {/* Label row: small icon + category. Quiet — the number is the hero. */}
-      <div className="flex items-center gap-2 text-foreground/45">
+      <div className="flex items-center gap-1.5 text-foreground/45">
         <span
           className={cn(
             "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
@@ -40,7 +40,7 @@ export function StreakStat({
         >
           <Icon className={cn("h-[14px] w-[14px]", t.glyph)} fill="currentColor" />
         </span>
-        <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.4px]">
+        <p className="min-w-0 truncate text-[10.5px] font-semibold uppercase tracking-[0.2px]">
           {label}
         </p>
       </div>
