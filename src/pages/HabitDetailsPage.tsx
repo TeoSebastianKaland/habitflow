@@ -275,7 +275,7 @@ export function HabitDetailsPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-screen-safe">
+      <main className="mx-auto w-full max-w-2xl px-5 pb-32 pt-screen-safe">
         <Card className="h-96 animate-pulse bg-muted" />
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <Card className="h-28 animate-pulse bg-muted" />
@@ -288,7 +288,7 @@ export function HabitDetailsPage() {
 
   if (queryError) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-screen-safe">
+      <main className="mx-auto w-full max-w-2xl px-5 pb-32 pt-screen-safe">
         <Button asChild type="button" variant="ghost" className="-ml-3">
           <Link to={routes.newHabit}>
             <ArrowLeft className="h-4 w-4" />
@@ -309,7 +309,7 @@ export function HabitDetailsPage() {
 
   if (!habit) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-screen-safe">
+      <main className="mx-auto w-full max-w-2xl px-5 pb-32 pt-screen-safe">
         <Button asChild type="button" variant="ghost" className="-ml-3">
           <Link to={routes.newHabit}>
             <ArrowLeft className="h-4 w-4" />
@@ -327,7 +327,7 @@ export function HabitDetailsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 pb-28 pt-screen-safe">
+    <main className="mx-auto w-full max-w-2xl px-5 pb-32 pt-screen-safe">
       <div className="flex items-center justify-between gap-3">
         <Button asChild type="button" variant="ghost" className="-ml-3">
           <Link to={routes.newHabit}>

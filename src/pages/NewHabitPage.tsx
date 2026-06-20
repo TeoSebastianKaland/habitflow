@@ -530,7 +530,7 @@ export function NewHabitPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-screen-safe">
+    <main className="mx-auto w-full max-w-3xl px-5 pb-32 pt-screen-safe">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-[0.5px] tabular-nums text-foreground/50">
