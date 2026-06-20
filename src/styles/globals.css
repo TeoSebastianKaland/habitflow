@@ -94,11 +94,29 @@
     @apply border-border;
   }
 
+  html {
+    /* Stop iOS from auto-inflating text on orientation change, which reflowed
+       the whole layout. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Paint the canvas behind the document with the paper background so the
+       iOS rubber-band gutter (revealed when the page springs past its bounds)
+       reads as paper, not a bare white/black WebView flash. */
+    @apply bg-background;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
+    /* Native-feel touch tuning for the Capacitor (iOS) shell:
+       - kill the grey flash WebKit paints over every tapped button/link;
+       - allow the vertical rubber-band overscroll (scroll a little past the
+         end, then spring back) for a native feel. The paper html background
+         above keeps the revealed gutter on-brand. Both are inert on desktop. */
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: auto;
   }
 }
 
