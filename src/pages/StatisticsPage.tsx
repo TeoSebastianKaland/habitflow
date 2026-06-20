@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { Flame, Layers, TrendingUp, Trophy } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { ErrorBanner } from "@/components/ui/error-banner"
-import { getTodayKey } from "@/lib/date"
+import { useTodayKey } from "@/hooks/useTodayKey"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useHabitCompletionHistory,
@@ -25,7 +25,7 @@ import {
 } from "@/features/statistics"
 
 export function StatisticsPage() {
-  const todayKey = useMemo(() => getTodayKey(), [])
+  const todayKey = useTodayKey()
   const habitsQuery = useHabits()
   const completionHistoryQuery = useHabitCompletionHistory()
 

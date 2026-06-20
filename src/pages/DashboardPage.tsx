@@ -8,7 +8,7 @@ import { LevelWidget } from "@/features/progress/components/LevelWidget"
 import { useLevelUpWatcher } from "@/features/progress/useLevelUpWatcher"
 import { StreakStat } from "@/features/dashboard/components/StreakStat"
 import { HabitsPanel } from "@/features/habits/components/HabitsPanel"
-import { getTodayKey } from "@/lib/date"
+import { useTodayKey } from "@/hooks/useTodayKey"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
   useHabitCompletionHistory,
@@ -55,8 +55,10 @@ function getStatus(completed: number, active: number) {
 type LeadRun = { habit: Habit; streak: ProtectedStreak }
 
 export function DashboardPage() {
-  const todayKey = useMemo(() => getTodayKey(), [])
-  const greeting = useMemo(() => getTimeGreeting(), [])
+  const todayKey = useTodayKey()
+  // Recompute the greeting and date label when the day rolls over (resume or
+  // midnight) so a foregrounded app never shows yesterday's header.
+  const greeting = useMemo(() => getTimeGreeting(), [todayKey])
   const dateLabel = useMemo(
     () =>
       new Intl.DateTimeFormat(undefined, {
@@ -64,7 +66,7 @@ export function DashboardPage() {
         month: "short",
         day: "numeric",
       }).format(new Date()),
-    [],
+    [todayKey],
   )
   const { celebrate } = useCelebration()
 

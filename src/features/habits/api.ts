@@ -96,6 +96,23 @@ export async function listHabits() {
 
 export async function createHabit(userId: string, input: HabitInput) {
   const client = requireSupabase()
+
+  // New top-level habits land at the bottom of the list so they never disturb a
+  // sequence the user has deliberately dragged into order. Position is the
+  // current max + 1; the very first habit starts at 0.
+  const { data: lastRow, error: positionError } = await client
+    .from("habits")
+    .select("position")
+    .eq("user_id", userId)
+    .is("parent_habit_id", null)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (positionError) throw positionError
+
+  const nextPosition = (lastRow?.position ?? -1) + 1
+
   const { data, error } = await client
     .from("habits")
     .insert({
@@ -108,6 +125,7 @@ export async function createHabit(userId: string, input: HabitInput) {
       schedule_days: input.scheduleDays,
       reminder_time: input.reminderTime,
       routine_type: input.routineType,
+      position: nextPosition,
     })
     .select()
     .single()
@@ -208,6 +226,32 @@ export async function updateHabit(habitId: string, input: HabitInput) {
   }
 
   return mapHabit(data)
+}
+
+/**
+ * Persist a new ordering for top-level habits. Each entry pins one habit to a
+ * position; callers pass only the rows whose position actually changed, so
+ * nudging two habits doesn't rewrite the whole list. The writes are independent
+ * single-row updates (each guarded by RLS), so they run concurrently.
+ *
+ * Top-level habits are exempt from the `(parent_habit_id, position)` unique
+ * index — that constraint only covers routine children — so positions can be
+ * reassigned directly without a temp-shuffle dance.
+ */
+export async function reorderHabits(
+  updates: { id: string; position: number }[],
+) {
+  if (updates.length === 0) return
+
+  const client = requireSupabase()
+  const results = await Promise.all(
+    updates.map(({ id, position }) =>
+      client.from("habits").update({ position }).eq("id", id),
+    ),
+  )
+
+  const failed = results.find((result) => result.error)
+  if (failed?.error) throw failed.error
 }
 
 export async function setHabitArchived(habitId: string, archived: boolean) {

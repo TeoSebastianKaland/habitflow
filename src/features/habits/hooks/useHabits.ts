@@ -7,6 +7,7 @@ import {
   listHabitCompletionHistory,
   listHabits,
   listHabitCompletions,
+  reorderHabits,
   setHabitArchived,
   undoHabitCompletions,
   updateHabit,
@@ -29,6 +30,19 @@ export const habitCompletionHistoryQueryKey = [
 
 type HabitsSnapshot = {
   previousHabits?: Habit[]
+}
+
+/**
+ * Order habits exactly the way `listHabits` does server-side — archived last,
+ * then by ascending position, newest first on ties. The cached array order *is*
+ * the display order (consumers filter without re-sorting), so an optimistic
+ * reorder must re-sort the cache to match what a refetch would return; that way
+ * the post-mutation invalidation lands without a visible reshuffle.
+ */
+function compareHabitsForList(a: Habit, b: Habit) {
+  if (a.archived !== b.archived) return a.archived ? 1 : -1
+  if (a.position !== b.position) return a.position - b.position
+  return b.createdAt.localeCompare(a.createdAt)
 }
 
 type HabitCompletionsSnapshot = {
@@ -82,13 +96,26 @@ export function useCreateHabit(userId: string | undefined) {
       const now = new Date().toISOString()
 
       if (userId) {
-        queryClient.setQueryData<Habit[]>(habitsQueryKey, (current = []) => [
-          {
+        queryClient.setQueryData<Habit[]>(habitsQueryKey, (current = []) => {
+          // Mirror the server: the new top-level habit takes the next position
+          // after the current max, then the whole list is re-sorted with the
+          // same comparator a refetch uses — so it slots in at the bottom of the
+          // active group and never jumps when the real row arrives.
+          const nextPosition =
+            current.reduce(
+              (max, habit) =>
+                habit.parentHabitId === null && habit.position > max
+                  ? habit.position
+                  : max,
+              -1,
+            ) + 1
+
+          const optimistic: Habit = {
             id: `temporary-${crypto.randomUUID()}`,
             userId,
             parentHabitId: null,
             routineType: input.routineType,
-            position: 0,
+            position: nextPosition,
             title: input.title,
             description: input.description,
             icon: input.icon,
@@ -99,9 +126,10 @@ export function useCreateHabit(userId: string | undefined) {
             archived: false,
             createdAt: now,
             updatedAt: now,
-          },
-          ...current,
-        ])
+          }
+
+          return [...current, optimistic].sort(compareHabitsForList)
+        })
       }
 
       return { previousHabits }
@@ -158,6 +186,57 @@ export function useUpdateHabit() {
       toast.success(`Habit "${data.title}" updated.`)
     },
     onError: (error, _input, context) => {
+      queryClient.setQueryData(habitsQueryKey, context?.previousHabits ?? [])
+      toast.error(getHabitErrorMessage(error))
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: habitsQueryKey })
+    },
+  })
+}
+
+/**
+ * Persist a drag-reordered list of top-level habits. Takes the full ordered id
+ * list; the new index of each id becomes its position. Only the rows whose
+ * position actually changed are written, so a small nudge is a small write.
+ */
+export function useReorderHabits() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (orderedHabitIds: string[]) => {
+      const habits = queryClient.getQueryData<Habit[]>(habitsQueryKey) ?? []
+      const positionById = new Map(
+        habits.map((habit) => [habit.id, habit.position] as const),
+      )
+      const updates = orderedHabitIds
+        .map((id, index) => ({ id, position: index }))
+        .filter(({ id, position }) => positionById.get(id) !== position)
+
+      return reorderHabits(updates)
+    },
+    onMutate: async (orderedHabitIds): Promise<HabitsSnapshot> => {
+      await queryClient.cancelQueries({ queryKey: habitsQueryKey })
+      const previousHabits = queryClient.getQueryData<Habit[]>(habitsQueryKey)
+
+      queryClient.setQueryData<Habit[]>(habitsQueryKey, (current = []) => {
+        const positionById = new Map(
+          orderedHabitIds.map((id, index) => [id, index] as const),
+        )
+
+        return [...current]
+          .map((habit) => {
+            const nextPosition = positionById.get(habit.id)
+            return nextPosition === undefined
+              ? habit
+              : { ...habit, position: nextPosition }
+          })
+          .sort(compareHabitsForList)
+      })
+
+      return { previousHabits }
+    },
+    onError: (error, _orderedHabitIds, context) => {
       queryClient.setQueryData(habitsQueryKey, context?.previousHabits ?? [])
       toast.error(getHabitErrorMessage(error))
     },

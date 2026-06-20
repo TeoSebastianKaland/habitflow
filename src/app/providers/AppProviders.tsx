@@ -35,7 +35,19 @@ export function AppProviders({ children }: AppProvidersProps) {
             <AuthProvider>
               <CelebrationProvider>
                 {children}
-                <Toaster position="bottom-right" richColors />
+                {/* On mobile sonner drops toasts full-width at the bottom,
+                    where they'd cover the fixed tab bar and block nav taps.
+                    Lift them clear of it (bar ≈ safe-area + 4.25rem tall).
+                    mobileOffset only applies ≤600px, so desktop is unchanged. */}
+                <Toaster
+                  position="bottom-right"
+                  richColors
+                  mobileOffset={{
+                    bottom: "calc(env(safe-area-inset-bottom) + 4.75rem)",
+                    left: "1rem",
+                    right: "1rem",
+                  }}
+                />
               </CelebrationProvider>
             </AuthProvider>
           </QueryClientProvider>
