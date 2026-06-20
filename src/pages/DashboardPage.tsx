@@ -8,6 +8,7 @@ import { LevelWidget } from "@/features/progress/components/LevelWidget"
 import { useLevelUpWatcher } from "@/features/progress/useLevelUpWatcher"
 import { StreakStat } from "@/features/dashboard/components/StreakStat"
 import { HabitsPanel } from "@/features/habits/components/HabitsPanel"
+import { useTimeGreeting } from "@/hooks/useTimeGreeting"
 import { useTodayKey } from "@/hooks/useTodayKey"
 import { getHabitErrorMessage } from "@/features/habits/errors"
 import {
@@ -26,14 +27,6 @@ import {
 import { getTopLevelHabits } from "@/features/habits/routines"
 import { isHabitScheduledOn } from "@/features/habits/schedule"
 import type { Habit } from "@/types/habit"
-
-function getTimeGreeting() {
-  const hour = new Date().getHours()
-  if (hour < 5) return "Good night"
-  if (hour < 12) return "Good morning"
-  if (hour < 18) return "Good afternoon"
-  return "Good evening"
-}
 
 function getStatus(completed: number, active: number) {
   if (active === 0) {
@@ -56,9 +49,10 @@ type LeadRun = { habit: Habit; streak: ProtectedStreak }
 
 export function DashboardPage() {
   const todayKey = useTodayKey()
-  // Recompute the greeting and date label when the day rolls over (resume or
-  // midnight) so a foregrounded app never shows yesterday's header.
-  const greeting = useMemo(() => getTimeGreeting(), [todayKey])
+  // Greeting tracks the time of day and stays live across iOS suspend/resume
+  // (see useTimeGreeting). The date label only turns over at midnight — exactly
+  // when todayKey changes — so it recomputes on that key alone.
+  const greeting = useTimeGreeting()
   const dateLabel = useMemo(
     () =>
       new Intl.DateTimeFormat(undefined, {
@@ -66,6 +60,8 @@ export function DashboardPage() {
         month: "short",
         day: "numeric",
       }).format(new Date()),
+    // new Date() isn't reactive; todayKey is the intentional midnight-rollover trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [todayKey],
   )
   const { celebrate } = useCelebration()
