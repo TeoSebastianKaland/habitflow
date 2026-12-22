@@ -86,8 +86,8 @@ The experience should encourage consistency without overwhelming the user.
 
 Follow the architecture defined in:
 
-- ARCHITECTURE.md
-- SPEC.md
+- docs/ARCHITECTURE.md
+- docs/SPEC.md
 
 Do not create random folders or inconsistent structures.
 
@@ -130,9 +130,9 @@ Prioritize:
 
 Before implementing major features:
 
-1. Read SPEC.md
-2. Read ARCHITECTURE.md
-3. Follow TASKS.md priorities
+1. Read docs/SPEC.md
+2. Read docs/ARCHITECTURE.md
+3. Follow docs/TASKS.md priorities
 
 ---
 
@@ -165,7 +165,7 @@ streaks, milestone rewards, diplomas, and cosmetics. Rules when touching it:
 
 - **Derive, don't store.** XP/level/streaks are computed from
   `habit_completions`. Only persist what cannot be re-derived (see
-  `ARCHITECTURE.md` › Progression Tables).
+  `docs/ARCHITECTURE.md` › Progression Tables).
 - **Calm, not manipulative.** Reward showing up; never punish absence. No loss,
   decay, or streak-shaming.
 - **Palette discipline.** Keep stat surfaces neutral; reserve colour for
