@@ -6,19 +6,16 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { Apple, Flame } from "lucide-react";
+import { Flame } from "lucide-react";
 import { C, FONT } from "../theme";
 
-// Close: logo lockup, tagline, and an App Store download badge.
+// Close: logo lockup and tagline.
 export const SceneOutro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   const logoIn = spring({ frame, fps, config: { damping: 14, mass: 0.7 } });
   const logoScale = interpolate(logoIn, [0, 1], [0.6, 1]);
-
-  const badgeIn = spring({ frame: frame - 16, fps, config: { damping: 200 } });
-  const badgeY = interpolate(badgeIn, [0, 1], [50, 0]);
 
   const tagO = interpolate(frame, [10, 22], [0, 1], {
     extrapolateLeft: "clamp",
@@ -91,31 +88,6 @@ export const SceneOutro: React.FC = () => {
           }}
         >
           Reward showing up. Never punish an off day.
-        </div>
-
-        <div
-          style={{
-            marginTop: 56,
-            display: "flex",
-            alignItems: "center",
-            gap: 20,
-            background: C.ink,
-            color: "#fff",
-            padding: "26px 50px",
-            borderRadius: 28,
-            transform: `translateY(${badgeY}px)`,
-            opacity: badgeIn,
-          }}
-        >
-          <Apple size={58} color="#fff" fill="#fff" />
-          <div style={{ textAlign: "left" }}>
-            <div style={{ fontSize: 24, opacity: 0.8, fontWeight: 500 }}>
-              Download on the
-            </div>
-            <div style={{ fontSize: 46, fontWeight: 700, lineHeight: 1 }}>
-              App Store
-            </div>
-          </div>
         </div>
       </div>
     </AbsoluteFill>
