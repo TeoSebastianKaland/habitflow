@@ -135,6 +135,122 @@ describe("calculateProtectedStreak — weekly", () => {
   })
 })
 
+// Scheduled Monday to Saturday (Sunday is 0 and is left out). 2024-01-08 is a
+// Monday, 2024-01-13 a Saturday, 2024-01-14 the Sunday rest day and 2024-01-15
+// the next Monday. The habit is created on that first Monday (noon UTC, so the
+// date is the same in every time zone), so no earlier days are walked. A freeze
+// token needs 7 planned days in a row and a Monday-to-Saturday week has only
+// 6, so no token exists before the first Sunday that could hide a break.
+describe("calculateProtectedStreak — scheduled Monday to Saturday", () => {
+  const monToSat: Habit = {
+    ...habit,
+    scheduleDays: [1, 2, 3, 4, 5, 6],
+    createdAt: "2024-01-08T12:00:00Z",
+  }
+  const firstWeek = days(8, 13)
+
+  it("does not break the streak on the unscheduled Sunday", () => {
+    const result = calculateProtectedStreak(
+      monToSat,
+      done([...firstWeek, "2024-01-15"]),
+      "2024-01-15",
+    )
+    expect(result.current).toBe(7)
+    expect(result.best).toBe(7)
+    // Monday is the 7th planned day in a row, so the Sunday did not reset the
+    // token-earning count either.
+    expect(result.freezeTokens).toBe(1)
+  })
+
+  it("keeps the streak unchanged when viewed on the Sunday", () => {
+    const onSaturday = calculateProtectedStreak(
+      monToSat,
+      done(firstWeek),
+      "2024-01-13",
+    )
+    const onSunday = calculateProtectedStreak(
+      monToSat,
+      done(firstWeek),
+      "2024-01-14",
+    )
+    expect(onSaturday.current).toBe(6)
+    expect(onSunday).toEqual(onSaturday)
+    expect(onSunday.isAtRisk).toBe(false) // nothing is due on a rest day
+  })
+
+  it("still counts through Saturday on Monday before the habit is done", () => {
+    const result = calculateProtectedStreak(
+      monToSat,
+      done(firstWeek),
+      "2024-01-15",
+    )
+    expect(result.current).toBe(6)
+    expect(result.isAtRisk).toBe(true) // due today, not a break
+  })
+
+  it("breaks the streak when a scheduled day is missed", () => {
+    // Thursday 2024-01-11 is skipped after only 3 planned days in a row.
+    const completions = done([
+      "2024-01-08",
+      "2024-01-09",
+      "2024-01-10",
+      "2024-01-12",
+      "2024-01-13",
+    ])
+    // No token had been earned before the miss, so none can absorb it.
+    expect(
+      calculateProtectedStreak(monToSat, completions, "2024-01-10")
+        .freezeTokens,
+    ).toBe(0)
+
+    const result = calculateProtectedStreak(monToSat, completions, "2024-01-13")
+    expect(result.current).toBe(2)
+    expect(result.best).toBe(3)
+    expect(result.recordToBeat).toBe(3)
+    expect(result.freezeTokens).toBe(0)
+  })
+
+  it("neither adds to nor breaks the streak when done on the Sunday", () => {
+    // Viewed on the Sunday itself.
+    expect(
+      calculateProtectedStreak(
+        monToSat,
+        done([...firstWeek, "2024-01-14"]),
+        "2024-01-14",
+      ),
+    ).toEqual(calculateProtectedStreak(monToSat, done(firstWeek), "2024-01-14"))
+
+    // Viewed on Monday after doing it again: the Sunday does not count, and
+    // the run carries straight from Saturday to Monday.
+    const withSunday = calculateProtectedStreak(
+      monToSat,
+      done([...firstWeek, "2024-01-14", "2024-01-15"]),
+      "2024-01-15",
+    )
+    expect(withSunday).toEqual(
+      calculateProtectedStreak(
+        monToSat,
+        done([...firstWeek, "2024-01-15"]),
+        "2024-01-15",
+      ),
+    )
+    expect(withSunday.current).toBe(7)
+  })
+
+  it("does not spend a freeze token on an unscheduled day", () => {
+    // Mon 8 to Sat 13 and Mon 15 are 7 planned days in a row: token earned.
+    // Tue 16 to Sat 20 done, Sunday 21 is a rest day, viewed Monday 22 before
+    // it is done.
+    const result = calculateProtectedStreak(
+      monToSat,
+      done([...firstWeek, ...days(15, 20)]),
+      "2024-01-22",
+    )
+    expect(result.current).toBe(12)
+    expect(result.freezeTokens).toBe(1)
+  })
+})
+
 describe("xp & levels", () => {
   it("derives xp from completion count", () => {
     expect(xpFromCompletionCount(125)).toBe(1250)
