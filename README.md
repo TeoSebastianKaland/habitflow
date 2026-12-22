@@ -2,13 +2,13 @@
 
 A habit tracker where a planned rest day doesn't break your streak.
 
-<!--
 <p>
   <img src="docs/dashboard.png" width="240" alt="Today's habits">
-  <img src="docs/habit.png" width="240" alt="One habit with its streak">
+  <img src="docs/habit.png" width="240" alt="Workout planned Monday to Saturday, with a 30-day streak and empty Sundays">
   <img src="docs/statistics.png" width="240" alt="Statistics">
 </p>
--->
+
+<sub>Screenshots use example data.</sub>
 
 ## Why I built it
 
